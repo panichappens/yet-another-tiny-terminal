@@ -34,6 +34,8 @@ class LandingPage(unittest.TestCase):
             self.assertIn("Check &lt;status&gt;", page)
             self.assertIn("Открыть &amp; проверить", page)
             self.assertIn("macOS 14.2+", page)
+            self.assertIn('href="license.txt" rel="license"', page)
+            self.assertEqual((output / "license.txt").read_bytes(), (build.BASE.parent / "LICENSE").read_bytes())
             self.assertIn('data-mode="light"', page)
             self.assertIn('class="yt-intro"', page)
             self.assertTrue((output / "images/history-ru.png").is_file())

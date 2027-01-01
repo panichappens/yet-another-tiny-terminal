@@ -17,6 +17,7 @@ mkdir -p "$app/Contents/MacOS" "$resources"/{ui,vendor,bin,shell}
 cp "$scratch/upstream/LICENSE" "$resources/vendor/Sparkle-LICENSE.txt"
 cp Info.plist "$app/Contents/"
 cp AppIcon.icns "$resources/"
+cp LICENSE "$resources/LICENSE.txt"
 cp ui/*.css ui/*.js ui/index.html ui/en.json FrostMark.svg "$resources/ui/"
 cp vendor/*.js vendor/*.css vendor/*-LICENSE.txt "$resources/vendor/"
 cp bin/tinyfetch bin/yattfetch "$resources/bin/"

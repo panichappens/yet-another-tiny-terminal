@@ -43,6 +43,7 @@ def build(feed, out):
     for name in ("style.css", "app.js", "start.js"):
         shutil.copyfile(BASE / name, out / name)
     shutil.copyfile(BASE.parent / "Frost.svg", out / "icon.svg")
+    shutil.copyfile(BASE.parent / "LICENSE", out / "license.txt")
     (out / "images").mkdir(exist_ok=True)
     for name in ("history-en", "history-ru", "workspace-en", "workspace-ru", "panes-en", "panes-ru", "git"):
         pic = name + ".png"
