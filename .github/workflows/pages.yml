@@ -1,0 +1,63 @@
+name: Publish yatt website
+
+on:
+  workflow_dispatch:
+  # Releases created by GITHUB_TOKEN don't trigger a release workflow.
+  # Build from trusted main after CI succeeds on main or publishes a version.
+  workflow_run:
+    workflows: ["Build and release"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yatt-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       (github.event.workflow_run.head_branch == 'main' ||
+        startsWith(github.event.workflow_run.head_branch, 'v') ||
+        !github.event.workflow_run.head_branch))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Fetch the public feed and check the download links
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release download "$tag" --pattern appcast.xml --dir "$RUNNER_TEMP"
+          python3 site/build.py --feed "$RUNNER_TEMP/appcast.xml" --output dist/site
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/yatt-${tag#v}-arm64.dmg"
+          grep -Fq "href=\"$url\"" dist/site/index.html
+          curl --retry 3 --fail --location --silent --show-error --head "$url" -o /dev/null
+          curl --retry 3 --fail --location --silent --show-error --head "$url.sha256" -o /dev/null
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

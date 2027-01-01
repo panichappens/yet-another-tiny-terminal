@@ -25,6 +25,19 @@ Automatic jobs cross-compile on a macOS 26 Intel host. The installer contains on
 
 Before tagging, run `bash test.sh`, `python3 scripts/update-test/run.py` and `bash scripts/package.sh` on Apple silicon. Alternatively, open **Actions → Build and release → Run workflow**, select the release branch and choose `macos-26` or `macos-15`. These native hosts run the two app launches, test Sparkle and execute yattfetch inside the DMG. The job summary records which tests ran.
 
+## Preview the website
+
+The [website](https://panichappens.github.io/yet-another-tiny-terminal/) uses the public Sparkle feed for the current version, macOS minimum, download URL and release notes. The demo handles a small list of commands in the browser. It never connects to a shell.
+
+```sh
+mkdir -p dist
+curl -fLsS https://github.com/panichappens/yet-another-tiny-terminal/releases/latest/download/appcast.xml -o dist/appcast.xml
+python3 site/build.py --feed dist/appcast.xml
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/site
+```
+
+Open `http://127.0.0.1:8000/`. Check both languages, both themes, the demo and narrow screens. Run `bash scripts/check.sh` before opening a PR. The Pages workflow builds from main after a successful main or version tag run. Its manual trigger can refresh the site from main without publishing an app release.
+
 ## Cut a release
 
 Use `release/MAJOR.MINOR.PATCH` for stabilization. The release tag must point to a commit on both the corresponding release branch and main.
