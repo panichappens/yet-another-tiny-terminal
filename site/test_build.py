@@ -35,7 +35,7 @@ class LandingPage(unittest.TestCase):
             self.assertIn("Открыть &amp; проверить", page)
             self.assertIn("macOS 14.2+", page)
             self.assertIn('data-mode="light"', page)
-            self.assertNotIn("<canvas", page)
+            self.assertIn('class="yt-intro"', page)
             self.assertTrue((output / "images/history-ru.png").is_file())
             self.assertTrue((output / "images/panes-en.png").is_file())
 

@@ -24,7 +24,7 @@ jobs:
        (github.event.workflow_run.head_branch == 'main' ||
         startsWith(github.event.workflow_run.head_branch, 'v') ||
         !github.event.workflow_run.head_branch))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -44,6 +44,21 @@ jobs:
           grep -Fq "href=\"$url\"" dist/site/index.html
           curl --retry 3 --fail --location --silent --show-error --head "$url" -o /dev/null
           curl --retry 3 --fail --location --silent --show-error --head "$url.sha256" -o /dev/null
+      - name: Check both themes, languages and demo in Chrome
+        run: |
+          set -euo pipefail
+          preview="$RUNNER_TEMP/preview"
+          cp -R dist/site "$preview"
+          cp site/test_browser.js "$preview/"
+          sed -i '/src="start.js"/a\  <script defer src="test_browser.js"></script>' "$preview/index.html"
+          for width in 390 1024 1440; do
+            google-chrome --headless --disable-gpu --window-size="$width,900" \
+              --user-data-dir="$RUNNER_TEMP/chrome-$width" --dump-dom "file://$preview/index.html" > "$RUNNER_TEMP/result.html"
+            grep -q '<html .*data-check="passed"' "$RUNNER_TEMP/result.html" || {
+              head -c 360 "$RUNNER_TEMP/result.html"
+              exit 1
+            }
+          done
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist/site

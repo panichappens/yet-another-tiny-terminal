@@ -69,8 +69,8 @@ html[data-mode=dark] {color-scheme:only dark;background-color:#121519;color:#f6f
 .yt-page .yt-lights i:nth-child(2) {background:#ffc043}
 .yt-page .yt-lights i:nth-child(3) {background:#2ccc4b}
 .yt-page .yt-bar button {gap:8px;border-radius:9px;color:var(--muted);height:30px;padding:0 clamp(10px,2.5cqw,21px)}
-.yt-page .yt-bar button[aria-pressed=true] {color:var(--type);background:#ffffff24;box-shadow:inset 0 0 0 1px #ffffff26}
-.yt-page[data-mode=light] .yt-bar button[aria-pressed=true] {background:#ffffffd8;box-shadow:0 1px 5px #0002}
+.yt-page .yt-bar button[aria-pressed=true] {color:var(--type);background:color-mix(in srgb,var(--bar) 87%,var(--type));box-shadow:inset 0 0 0 1px #ffffff26}
+.yt-page[data-mode=light] .yt-bar button[aria-pressed=true] {background:var(--surface);box-shadow:0 1px 5px #0002}
 .yt-page .yt-demo {margin-left:auto;font:12px var(--mono);color:var(--muted)}
 .yt-page .yt-mark {display:inline-block;width:.82em;height:.82em;flex:none;border-left:.82em solid currentColor;clip-path:polygon(0 0,50% 0,100% 50%,50% 100%,0 100%,50% 50%)}
 .yt-page .yt-terminal {--indent:1.42em;padding:clamp(17px,3.5cqw,29px);min-height:clamp(207px,35cqw,273px);font:500 clamp(12px,2.24cqw,16px)/1.5 var(--mono);letter-spacing:-.02em}
