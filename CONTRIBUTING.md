@@ -6,7 +6,7 @@ Use macOS 14.2 or newer with Xcode Command Line Tools. The checks also need Pyth
 
 1. Update `main` and branch with `git switch -c feature/short-description`.
 2. Run `bash build.sh`. The app appears in `release.noindex/yatt.app`.
-3. Add a short user-facing entry under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) for a visible change. Keep [README.md](README.md) and [readme-ru.md](readme-ru.md) in sync.
+3. Add a short user-facing entry under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) for a visible change. Keep [README.md](README.md) and [README-RU.md](README-RU.md) in sync.
 4. Push your branch and open a pull request into `main`. Include the relevant checks and screenshots for UI changes. Remove personal data from transcripts and images.
 
 ### Checks
