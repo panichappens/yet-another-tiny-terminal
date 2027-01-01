@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
+## [1.2.1] - 2027-01-01
+
 ### English
 
 - Set up “yatt .” for other terminals in one click on first launch after installing from the DMG. Add ~/.local/bin to your zsh PATH only if needed.
@@ -93,7 +95,8 @@ Download **yatt-1.1.0-arm64.dmg** and replace the old app once. Finish your runn
 
 [English guide](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.0.0/README.md) · [На русском](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.0.0/README-RU.md)
 
-[Unreleased]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/panichappens/yet-another-tiny-terminal/releases/tag/v1.0.0
