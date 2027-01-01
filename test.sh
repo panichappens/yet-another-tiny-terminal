@@ -44,5 +44,19 @@ PROMPT='TestTheme> '
 RPROMPT='THEME_RIGHT'
 EOF
 echo 'TT_ORDER+=:login' > qa-home/.zlogin
-"../yatt.app/Contents/MacOS/yatt" --check
-"../yatt.app/Contents/MacOS/yatt" --check
+# Exercise the cask link and Skip in separate first-launch profiles.
+app="$PWD/../yatt.app/Contents"
+mkdir -p cli-skip/qa-home cli-brew/qa-home cli-brew/bin
+ln -s "$app/Resources/bin/yatt" cli-brew/bin/yatt
+(cd cli-brew && PATH="$PWD/bin:/usr/bin:/bin:/usr/sbin:/sbin" "$app/MacOS/yatt" --check)
+(cd cli-skip && PATH=/usr/bin:/bin:/usr/sbin:/sbin "$app/MacOS/yatt" --check)
+for fixture in cli-brew cli-skip; do
+  test ! -e "$fixture/qa-home/.zshrc"
+  test ! -e "$fixture/qa-home/.local"
+done
+PATH=/usr/bin:/bin:/usr/sbin:/sbin "$app/MacOS/yatt" --check
+test -s workspace-light.png
+env -i HOME="$PWD/qa-home" PATH=/usr/bin:/bin:/usr/sbin:/sbin HISTFILE=/dev/null /bin/zsh -ic '
+  [[ $(command -v yatt) == "$HOME/.local/bin/yatt" ]] && yatt --version
+'
+PATH=/usr/bin:/bin:/usr/sbin:/sbin "$app/MacOS/yatt" --check

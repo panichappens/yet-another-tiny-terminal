@@ -91,6 +91,13 @@ function watchActivity(v){
  v.term.onLineFeed(()=>markDiagnostic(v));
  v.term.parser.registerOscHandler(7714,data=>{
    if(v.exited||v.term.buffer.active.type!=='normal')return true;
+   if(data.startsWith('cli;')){
+     if(!v.cliState&&/^(setup|ready|path|conflict|custom)$/.test(data.slice(4))){
+       v.cliState=data.slice(4);
+       if(activeView()===v)refreshCLI()
+     }
+     return true
+   }
    if(data==='prompt'){v.blocks.markPrompt();return true}
    if(data==='start'){
      stopActivity(v);

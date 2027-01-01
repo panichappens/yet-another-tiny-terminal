@@ -592,7 +592,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
       }
     case "ports":
       if let token = o["token"] as? String { portRequest(o, token:token) }
-    case "installCLI": installCLI()
+    case "installCLI":
+      if let token = o["token"] as? String, let pathReady = o["pathReady"] as? Bool {
+        installCLI(token, pathReady: pathReady)
+      }
     case "choose": if !qa { chooseDirectory(id, text) }
     case "pasteboard":
       if !qa, let text = NSPasteboard.general.string(forType: .string) {

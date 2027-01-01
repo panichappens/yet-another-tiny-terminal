@@ -2,6 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 plutil -lint Info.plist
+mkdir -p check.noindex/cache
+swiftc -module-cache-path check.noindex/cache CLISetup.swift scripts/cli-test/main.swift -o check.noindex/cli-test
+check.noindex/cli-test
 test -s LICENSE
 for module in vendor/*.js; do test -s "${module%.js}-LICENSE.txt"; done
 for script in build.sh test.sh scripts/*.sh; do bash -n "$script"; done

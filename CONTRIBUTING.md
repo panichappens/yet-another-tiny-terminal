@@ -13,8 +13,8 @@ Use an Apple silicon Mac running macOS 14.2 or newer with Xcode Command Line Too
 
 | Command | What it exercises |
 | --- | --- |
-| `bash scripts/check.sh` | Bundle metadata, shell and JavaScript syntax, translations, documentation links and changelog |
-| `bash test.sh` | A real WKWebView with PTYs, two launches, a disposable Git repository and a separate home folder |
+| `bash scripts/check.sh` | CLI installation in temporary folders, bundle metadata, shell and JavaScript syntax, translations, documentation links and changelog |
+| `bash test.sh` | First-launch setup, Skip, Homebrew detection and two launches with WKWebView, PTYs, a disposable Git repository and isolated home folders |
 | `python3 scripts/update-test/run.py` | A temporary signed feed on localhost, a disposable key and an actual install after the test host quits |
 | `bash build.sh` | Apple silicon build of the app and yattfetch |
 | `bash scripts/package.sh` | Disk image, read-only mount, signatures, arm64-only binaries, minimum macOS version, release version and SHA-256 |
