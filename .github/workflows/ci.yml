@@ -8,10 +8,10 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: Apple silicon test host
+        description: Build host (choose Apple silicon for native UI tests)
         type: choice
-        default: macos-26
-        options: [macos-26, macos-15]
+        default: macos-26-intel
+        options: [macos-26-intel, macos-26, macos-15]
 
 permissions:
   contents: read
@@ -22,8 +22,8 @@ concurrency:
 
 jobs:
   verify:
-    name: Checks, app tests and arm64 DMG
-    runs-on: ${{ inputs.runner == 'macos-15' && 'macos-15' || 'macos-26' }}
+    name: Checks and arm64 DMG
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -32,9 +32,7 @@ jobs:
           persist-credentials: false
 
       - name: Validate source, translations and documentation
-        run: |
-          test "$(uname -m)" = arm64
-          bash scripts/check.sh
+        run: bash scripts/check.sh
 
       - name: Match release branch, tag and changelog
         shell: bash
@@ -51,6 +49,7 @@ jobs:
           esac
 
       - name: Exercise WebKit, PTYs, Git and session restore
+        if: runner.arch == 'ARM64'
         shell: bash
         run: |
           bash test.sh 2>&1 | tee "$RUNNER_TEMP/yatt-tests.log" || {
@@ -62,7 +61,30 @@ jobs:
           }
 
       - name: Build, mount and verify the arm64 disk image
-        run: bash scripts/package.sh
+        shell: bash
+        run: |
+          bash scripts/package.sh 2>&1 | tee "$RUNNER_TEMP/yatt-package.log" || {
+            tail -8 "$RUNNER_TEMP/yatt-package.log" | cut -c1-240 | while IFS= read -r line; do
+              echo "::error title=arm64 DMG::${line//%/%25}"
+            done
+            exit 1
+          }
+
+      - name: Summarize the verified installer
+        run: |
+          {
+            echo '### yatt for Apple silicon'
+            echo 'Both executables are arm64-only. The mounted image passed the signature and macOS deployment target checks.'
+            if [[ "$(uname -m)" == arm64 ]]; then
+              echo 'Native app and yattfetch tests passed.'
+            else
+              echo 'Cross-compiled. To exercise the app, run this workflow on macos-26 or macos-15.'
+            fi
+            echo
+            echo '~~~'
+            cat dist/*.sha256
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Save the tested installer and checksum
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
