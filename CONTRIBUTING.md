@@ -20,6 +20,8 @@ Use macOS 14.2 or newer with Xcode Command Line Tools. The checks also need Pyth
 
 Run the UI tests in a logged-in macOS desktop session. Test data and screenshots stay in `check.noindex/`. The GitHub Actions workflow runs checks for feature branches, release branches, main, pull requests and version tags. Each successful run retains its DMG and checksum for 14 days.
 
+Automatic runs use a macOS 26 Intel host. For a native Apple silicon check, open **Actions → Build and release → Run workflow** and select `macos-26` or `macos-15`. Every host builds and verifies both architectures in the same installer.
+
 ## Cut a release
 
 Use `release/MAJOR.MINOR.PATCH` for stabilization. The release tag must point to a commit on both the corresponding release branch and main.

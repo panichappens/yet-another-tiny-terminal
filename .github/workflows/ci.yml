@@ -6,6 +6,15 @@ on:
   pull_request:
     branches: [main, 'release/**']
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS test host (both architectures are packaged)
+        type: choice
+        default: macos-26-intel
+        options:
+          - macos-26-intel
+          - macos-26
+          - macos-15
 
 permissions:
   contents: read
@@ -17,7 +26,7 @@ concurrency:
 jobs:
   verify:
     name: Checks, app tests and universal DMG
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -43,7 +52,14 @@ jobs:
           esac
 
       - name: Exercise WebKit, PTYs, Git and session restore
-        run: bash test.sh
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! bash test.sh 2>&1 | tee "$RUNNER_TEMP/yatt-tests.log"; then
+            message=$(grep -E '^(ERROR |QA timeout|Title bar |Menu language mismatch|renderer stopped|.*: error: )' "$RUNNER_TEMP/yatt-tests.log" | tail -1 | cut -c1-400 || true)
+            echo "::error title=yatt tests::${message:-See the test log for details}"
+            exit 1
+          fi
 
       - name: Build, mount and verify the universal disk image
         run: bash scripts/package.sh
