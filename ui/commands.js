@@ -34,6 +34,8 @@ function paletteEntries(){
  command(tr('История команд'),'clock','⌘⇧F','history','поиск по выводу history');
  command(tr('Избранные команды'),'star','','favorites','избранное favorites');
  command(tr('Локальные порты'),'ports','','ports','local ports localhost tcp сервер');
+ if(v)command(tr('Скрипты проекта'),'play','⌘⌥R','scripts','project scripts tasks run npm pnpm yarn bun make just запустить задачи');
+ command(tr('Недавние проекты'),'clock','⌘⌥O','recentProjects','recent projects folders папки');
  command(tr('Шаблоны вкладок'),'split','','templates','template layout раскладка');
  command(tr('Недавние пространства'),'box','⌘⌥P','switch','проекты recent');
  command($('#unfloat').hidden?tr('Плавающее окно'):tr('Вернуть размер окна'),'expand','⌘⌥↩','float','float spotlight окно');
@@ -53,6 +55,7 @@ function paletteEntries(){
    command(tr('Открыть папку в Finder'),'folder','',()=>post('reveal',{id:v.n.id}));
    command(tr('Очистить экран'),'x','⌘K','clear','clear');
    command(tr('Закрыть панель или вкладку'),'x','⌘W','close','close');
+   if(t.root.axis)command(zoomedTabs.has(t)?tr('Вернуть раскладку'):tr('Развернуть панель'),zoomedTabs.has(t)?'shrink':'expand','⌘↩','zoom','pane zoom restore maximize');
    if(t.root.axis)command(tr('Закрыть вкладку'),'x','⌘⇧W','closeTab','close tab')
  }
  command(tr('Настроить пространство'),'settings',spaceLabel(s),()=>editSpace(s),'workspace проект');
@@ -70,6 +73,7 @@ function paletteEntries(){
  for(const [key,[label,tags]] of Object.entries(settingsCatalog)){
    add(tr('Настройки'),tr(label),'settings','',()=>preferences(key),tags+' '+label)
  }
+ for(const path of model.recentProjects) add(tr('Недавние проекты'),base(path),'folder',short(path),()=>openRecent(path),'recent project '+path);
  return rows
 }
 function commandPalette(){

@@ -9,6 +9,7 @@ function initExtras(){
  const list=k=>Array.isArray(model[k])?model[k]:[];
  model.favorites=list('favorites').filter(f=>f&&safeLine(f.cmd)&&typeof f.name==='string');
  model.templates=list('templates').filter(t=>t&&typeof t.name==='string'&&Array.isArray(t.tabs));
+ model.recentProjects=[...new Set(list('recentProjects').filter(validProject))].slice(0,12);
  model.recent=list('recent').filter(id=>model.spaces.some(s=>s.id===id));
  rememberSpace(space());
  model.prefs.hiddenStatus=Array.isArray(model.prefs.hiddenStatus)?model.prefs.hiddenStatus.filter(k=>Object.hasOwn(statusItems,k)):[];

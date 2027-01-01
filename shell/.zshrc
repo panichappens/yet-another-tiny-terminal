@@ -85,3 +85,23 @@ if [[ -o interactive && -t 1 && -x $_tt_fetch_tool ]]; then
   esac
 fi
 unset _tt_fetch_tool _tt_fetch_mode
+
+# Only a newly requested pane receives a task. Wait for login startup files
+# and pass the validated words directly as arguments, without eval or PTY input.
+if [[ -n $_tt_task && -o interactive && -t 1 ]]; then
+  autoload -Uz add-zsh-hook
+  function _tt_run_once() {
+    emulate -L zsh
+    add-zsh-hook -d precmd _tt_run_once
+    local invocation=$_tt_task directory=$_tt_task_dir
+    unset _tt_task _tt_task_dir
+    builtin cd -q -- "$directory" || return 1
+    builtin printf '\033]7714;prompt\007%s\n' "$invocation"
+    (( $+functions[_tiny_preexec] )) && _tiny_preexec
+    command "${(@s: :)invocation}"
+    _tiny_precmd
+  }
+  add-zsh-hook precmd _tt_run_once
+else
+  unset _tt_task _tt_task_dir
+fi

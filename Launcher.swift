@@ -8,7 +8,7 @@ private var launcherName: CFString {
   return ("local.frappe.tinyterminal.cli.\(getuid())" + (test ? ".qa.\(suffix)" : "")) as CFString
 }
 
-private func checkedFolder(_ path: String) -> String? {
+func checkedFolder(_ path: String) -> String? {
   guard path.hasPrefix("/"), !path.utf8.contains(0) else { return nil }
   let dir = URL(fileURLWithPath: path, isDirectory: true).resolvingSymlinksInPath().path
   var isDir: ObjCBool = false
@@ -24,6 +24,7 @@ func runLauncher(_ args: [String]) -> Int32 {
          yatt --workspace NAME          Switch to a workspace
          yatt --float                   Show the floating window
          yatt --ports                   Show local TCP listeners
+         yatt doctor                    Check this installation, zsh and PATH
          yatt --version | --help
   """
   func fail(_ message: String) -> Int32 {
@@ -32,6 +33,9 @@ func runLauncher(_ args: [String]) -> Int32 {
   }
   var mode = "open", value = ""
   switch args.first {
+  case "doctor", "--doctor":
+    guard args.count == 1 else { return fail(usage) }
+    return runDoctor()
   case "--version", "-v":
     guard args.count == 1 else { return fail(usage) }
     print("yatt", Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")
@@ -151,4 +155,53 @@ extension App {
       DispatchQueue.main.async { self.respond(token, result) }
     }
   }
+}
+
+// Local diagnostics only. Don't source shell files or contact a running app.
+private func runDoctor() -> Int32 {
+  let env = ProcessInfo.processInfo.environment
+  let bundle = Bundle.main
+  let version = bundle.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "?"
+  let build = bundle.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "?"
+  let root = bundle.bundleURL.path
+  let cli = resources.appendingPathComponent("bin/yatt")
+  let privateBin = cli.deletingLastPathComponent().resolvingSymlinksInPath().path
+  let fs = FileManager.default
+  var errors = 0
+  func check(_ ok: Bool, _ label: String) {
+    if !ok { errors += 1 }
+    print(ok ? "[OK]" : "[FAIL]", label)
+  }
+  print("yatt \(version) (build \(build), arm64)")
+  check(!root.hasPrefix("/Volumes/") && !root.contains("/AppTranslocation/"),
+        "Application  " + root)
+  check(fs.isExecutableFile(atPath: cli.path), "CLI          " + cli.path)
+  let shell = env["SHELL"] ?? "unset"
+  check(fs.isExecutableFile(atPath: "/bin/zsh") &&
+        [".zshenv",".zprofile",".zshrc"].allSatisfy { fs.isReadableFile(atPath: resources.appendingPathComponent("shell/" + $0).path) },
+        "Shell        /bin/zsh  (SHELL: \(shell))")
+  let paths = (env["PATH"] ?? "").components(separatedBy: ":")
+  check(paths.contains(where: { !$0.isEmpty }), "PATH         \(paths.filter { !$0.isEmpty }.count) directories")
+  var external: String?
+  for part in paths {
+    let dir = URL(fileURLWithPath: part.isEmpty ? fs.currentDirectoryPath : part, isDirectory: true)
+    if dir.resolvingSymlinksInPath().path == privateBin { continue }
+    let candidate = dir.appendingPathComponent("yatt")
+    var directory: ObjCBool = false
+    if fs.fileExists(atPath: candidate.path, isDirectory: &directory), !directory.boolValue, fs.isExecutableFile(atPath: candidate.path) {
+      external = candidate.path
+      break
+    }
+  }
+  if let path = external {
+    if URL(fileURLWithPath: path).resolvingSymlinksInPath().path == cli.resolvingSymlinksInPath().path {
+      print("[OK] External CLI " + path)
+    } else {
+      print("[WARN] Another yatt appears first in PATH: " + path)
+    }
+  } else {
+    print("[WARN] External CLI not found in this PATH.")
+    print("       Open Settings → Behavior → yatt command, then start a new zsh tab.")
+  }
+  return errors == 0 ? 0 : 1
 }

@@ -16,6 +16,7 @@ function launchRequest(d){
  const path=d.path;
  if(!path)return;
  if(d.mode==='create'){editSpace(null,[],path);return}
+ rememberProject(path);
  if(d.mode==='tab'){addTab(path);return}
  if(d.mode==='split'){split('horizontal',path);return}
  const project=recentSpaces().find(s=>s.id!=='general'&&s.dir===path);
@@ -171,6 +172,7 @@ async function openWorktree(ctx,tree,button){
  else activateTree(ctx,tree)
 }
 function activateTree(ctx,tree,inherit=false){
+ rememberProject(tree.path);
  const project=model.spaces.find(s=>s.id!=='general'&&s.dir===tree.path);
  if(project){
    if(project.tabs.length)activate(project);else addTab(tree.path,project,false);
@@ -259,6 +261,6 @@ function removeWorktree(ctx,tree){
    return tree
  },()=>{
    model.spaces=model.spaces.filter(s=>!(s.worktree&&s.dir===tree.path&&!s.tabs.length));
-   rememberSpace(space());render();notice(tr('Рабочая папка удалена'))
+   forgetProject(tree.path);rememberSpace(space());render();notice(tr('Рабочая папка удалена'))
  })
 }

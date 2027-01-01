@@ -36,7 +36,9 @@ The [yatt tap](https://github.com/panichappens/homebrew-tap) installs the same a
 
 **Coming from 1.0.0?** Finish your commands, quit yatt and replace it once using the DMG. Starting with 1.1.0, yatt checks GitHub Releases daily while running. Open **yatt → Check for Updates…** to check manually. You can turn off daily checks in **Settings → Behavior**.
 
-Read the release notes and choose **Later** or **Install on Quit**. The second option downloads the update and waits for you to quit normally. Finish any running commands before quitting. [Sparkle](https://sparkle-project.org/) verifies both the update feed and the downloaded image. Checks contact GitHub with the app version and standard network metadata. Shell history, commands and workspace contents stay on your Mac.
+When updating from 1.1 or 1.2, choose **Install on Quit** and reopen the app after quitting. Starting with 1.3, **Update and Restart** reopens yatt automatically after verification. If commands are running, yatt asks before stopping them. Cancel the restart or choose **On Quit** to install at normal exit. **Later** skips this download.
+
+[Sparkle](https://sparkle-project.org/) verifies both the update feed and the downloaded image. Checks contact GitHub with the app version and standard network metadata. Shell history, commands and workspace contents stay on your Mac.
 
 ## Try it in a minute
 
@@ -71,6 +73,16 @@ Open a project folder with **⌘O** and split the tab with **⌘D**. Run a serve
 
 Save a layout in **… → Tab Templates**. Applying it adds fresh tabs alongside your current ones. Each workspace can override the prompt, command block style and startup summary.
 
+### Project scripts and recent projects
+
+Press **⌘⌥R** to search the nearest project folder for scripts from `package.json`, simple Makefile targets and justfile recipes without parameters. The picker reads files without running them. It shows up to 256 entries per file and skips files larger than 1 MiB. The package manager comes from `packageManager`, a lockfile or the npm fallback.
+
+![Project scripts with a command preview and two launch options](docs/images/scripts-en.png)
+
+Check the command and its source. The preview can be partial. Run tasks only in projects you trust. **Return** starts the task in a new tab and **⇧Return** opens a split. **⌘Return** zooms the focused pane and restores the previous layout on a second press.
+
+Use **⌘⌥O** to reopen a project or return to an existing pane. The last 12 folders you opened are kept locally. Remove individual entries or clear the list at any time.
+
 ### Files, Git and system information
 
 - **Files.** Click the folder in the status bar or press ⌘⇧O. Space previews a file with Quick Look. ⌘-click a printed path such as `README.md:4` to open that line in a supported editor or the built-in preview.
@@ -88,6 +100,8 @@ yatt --split .             # Add a pane on the right
 yatt --workspace Backend   # Switch by name
 yatt --float               # Show the floating window
 yatt --ports               # List local TCP listeners
+yatt doctor                # Check the app, zsh and the CLI without opening a window
+yatt ./doctor              # Open a folder named doctor
 yatt --version
 yatt --help
 ```
@@ -119,6 +133,8 @@ Select a worktree to return to its workspace. To remove a linked checkout, close
 | ⌘⇧P | Search commands, tabs, workspaces and settings |
 | ⌘T / ⌘⇧T | Open a tab / reopen a closed tab |
 | ⌘D / ⌘⇧D | Split side by side / top and bottom |
+| ⌘⌥R / ⌘⌥O | Project scripts / recent projects |
+| ⌘Return | Zoom or restore a pane |
 | ⌘[ / ⌘] | Focus the previous / next pane |
 | ⌘B / ⌘⇧M | Toggle the sidebar / move selected tabs |
 | ⌘⌥P / ⌘⌥← | Show recent workspaces / return to the previous one |

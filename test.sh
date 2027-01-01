@@ -44,8 +44,25 @@ PROMPT='TestTheme> '
 RPROMPT='THEME_RIGHT'
 EOF
 echo 'TT_ORDER+=:login' > qa-home/.zlogin
-# Exercise the cask link and Skip in separate first-launch profiles.
 app="$PWD/../yatt.app/Contents"
+# Use a real Makefile and recording shims for optional package managers.
+mkdir -p projects/qa-home/Studio/src projects/bin
+cat > projects/qa-home/Studio/package.json <<'EOF'
+{"scripts":{"build":"tsc --build","dev":"vite --host localhost","test:unit":"vitest run","bad;pwd":"skip"}}
+EOF
+printf 'lint:\n\t@echo MADE_42\n\t@echo make >> ran\nverify: lint\n' > projects/qa-home/Studio/Makefile
+printf 'preview:\n    echo Preview\n' > projects/qa-home/Studio/justfile
+for tool in npm just; do
+  cat > "projects/bin/$tool" <<'EOF'
+#!/bin/sh
+echo "ARGS_$(basename "$0") $*"
+echo "$(basename "$0")" >> ran
+EOF
+  chmod +x "projects/bin/$tool"
+done
+(cd projects && PATH="$PWD/bin:/usr/bin:/bin:/usr/sbin:/sbin" "$app/MacOS/yatt" --check)
+test "$(cat projects/qa-home/Studio/ran)" = "$(printf 'npm\nmake\njust')"
+# Exercise the cask link and Skip in separate first-launch profiles.
 mkdir -p cli-skip/qa-home cli-brew/qa-home cli-brew/bin
 ln -s "$app/Resources/bin/yatt" cli-brew/bin/yatt
 (cd cli-brew && PATH="$PWD/bin:/usr/bin:/bin:/usr/sbin:/sbin" "$app/MacOS/yatt" --check)
@@ -57,6 +74,7 @@ done
 PATH=/usr/bin:/bin:/usr/sbin:/sbin "$app/MacOS/yatt" --check
 test -s workspace-light.png
 env -i HOME="$PWD/qa-home" PATH=/usr/bin:/bin:/usr/sbin:/sbin HISTFILE=/dev/null /bin/zsh -ic '
-  [[ $(command -v yatt) == "$HOME/.local/bin/yatt" ]] && yatt --version
+  [[ $(command -v yatt) == "$HOME/.local/bin/yatt" ]] && yatt --version &&
+  yatt doctor | grep -F "[OK] External CLI $HOME/.local/bin/yatt"
 '
 PATH=/usr/bin:/bin:/usr/sbin:/sbin "$app/MacOS/yatt" --check

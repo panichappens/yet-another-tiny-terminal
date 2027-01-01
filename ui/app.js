@@ -9,6 +9,8 @@ const uid=()=>crypto.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.repl
  const n=crypto.getRandomValues(new Uint8Array(1))[0]&15;return (c==='x'?n:n&3|8).toString(16);
 });
 const symbols={
+ play:'M6 4l13 8-13 8z',
+ shrink:'M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5',
  ports:'M8 3v5m8-5v5M5 8h14v4a7 7 0 0 1-14 0ZM12 19v3',
  external:'M14 4h6v6M20 4l-10 10M10 5H5v14h14v-5',
  stop:'M6 4h12q2 0 2 2v12q0 2-2 2H6q-2 0-2-2V6q0-2 2-2Z',
@@ -262,10 +264,30 @@ function hideWelcome(){
  const overlay=$('#welcome');
  overlay.inert=true;overlay.classList.remove('visible')
 }
+// Zoom is transient. Leave the split tree, divider ratios and PTYs intact.
+const zoomedTabs=new WeakSet(),scriptTickets=new WeakMap();
+function labelZoom(t,node){
+ const zoom=zoomedTabs.has(t),b=node.querySelector('.pane-zoom');
+ const title=(zoom?tr('Вернуть раскладку'):tr('Развернуть панель'))+' · ⌘↩';
+ b.title=title;b.setAttribute('aria-label',title);
+ b.setAttribute('aria-pressed',String(zoom));
+ b.replaceChildren(icon(zoom?'shrink':'expand'))
+}
+function toggleZoom(t,id){
+ if(!t?.root.axis||activeTab()!==t)return;
+ choosePane(t,id,false);
+ if(zoomedTabs.has(t))zoomedTabs.delete(t);else zoomedTabs.add(t);
+ surfaces.get(t.id).classList.toggle('zoomed',zoomedTabs.has(t));
+ for(const n of leaves(t.root))labelZoom(t,terminals.get(n.id).node);
+ fitAll();refocus()
+}
 function createView(n,t){
  const node=el('section','pane'),head=el('div','phead'),path=el('span','',short(n.cwd)),host=el('div','term');
  const close=button('',()=>requestClose([t],n.id),'x');close.title=tr('Закрыть панель');
- head.append(icon('terminal'),path,el('div','spacer'),close);node.append(head,host);node.dataset.id=n.id;
+ const zoom=button('',()=>toggleZoom(t,n.id),'','pane-zoom');
+ head.ondblclick=e=>{if(!e.target.closest('button'))toggleZoom(t,n.id)};
+ head.append(icon('terminal'),path,el('div','spacer'),zoom,close);node.append(head,host);node.dataset.id=n.id;
+ labelZoom(t,node);
  const term=new Terminal({...termSettings(),allowTransparency:true,allowProposedApi:true,macOptionIsMeta:false,macOptionClickForcesSelection:true,scrollOnUserInput:true,convertEol:false,linkHandler:{activate:openLink},logLevel:'off',rightClickSelectsWord:true});
  const fitter=new FitAddon.FitAddon(),search=new SearchAddon.SearchAddon();
  term.loadAddon(fitter);term.loadAddon(search);term.loadAddon(new WebLinksAddon.WebLinksAddon(openLink));term.loadAddon(new Unicode11Addon.Unicode11Addon());term.unicode.activeVersion='11';
@@ -305,7 +327,8 @@ function start(v){
  v.compactPrompt=!projectSetting('shellTheme',area);
  v.exited=false;v.lastResult=null;fit(v);
  const fetchMode=freshTabs.delete(v.t)?projectSetting('fetchMode',area):'off';
- post('start',{id:v.n.id,cwd:v.n.cwd,duplicateOf:cloneSources.get(v.n.id)||'',cols:v.term.cols,rows:v.term.rows,shellTheme:!v.compactPrompt,fetchMode});
+ const ticket=scriptTickets.get(v.n);scriptTickets.delete(v.n);
+ post('start',{id:v.n.id,cwd:v.n.cwd,...(ticket?{ticket}:{}),duplicateOf:cloneSources.get(v.n.id)||'',cols:v.term.cols,rows:v.term.rows,shellTheme:!v.compactPrompt,fetchMode});
  cloneSources.delete(v.n.id)
 }
 function decodeOutput(data){
@@ -346,11 +369,13 @@ function showSurface(t,build=false){
  if(!canvas){canvas=el('div','surface');surfaces.set(t.id,canvas);$('#deck').append(canvas);build=true}
  canvas.classList.remove('away');canvas.inert=false;
  if(build){
+    zoomedTabs.delete(t);canvas.classList.remove('zoomed');
     const root=layoutNode(t.root,t);root.style.flex='1';canvas.replaceChildren(root)
  }
  for(const n of leaves(t.root)){
     const v=terminals.get(n.id);
     v.node.classList.toggle('active',n.id===t.active);
+    if(build)labelZoom(t,v.node);
     if(!v.started)start(v);else{fit(v);v.blocks.request()}
  }
 }
@@ -360,12 +385,14 @@ function choosePane(t,id,focus=true){
  t.active=id;
  for(const n of leaves(t.root)){const v=terminals.get(n.id);if(v)v.node.classList.toggle('active',n.id===id)}
  if(activeView())activeView().notice=false;
+ if(zoomedTabs.has(t))fitAll();
  footer();paintTabs();save();if(focus)refocus()
 }
-function split(axis,cwd){
+function split(axis,cwd,ticket){
  let s=space(),t=activeTab();if(!t){addTab(cwd);return}
  if(leaves(t.root).length>=8){notice(tr('В одной вкладке помещается до восьми панелей'));return}
  const old=activeLeaf(),next=leaf(cwd||old.cwd);
+ if(ticket)scriptTickets.set(next,ticket);
  function cut(n){
    if(n===old)return {axis,ratio:.5,a:n,b:next};
    if(n.axis){n.a=cut(n.a);n.b=cut(n.b)}
@@ -398,8 +425,9 @@ function render(){
 function activate(s,t=activeTab(s)){
  rememberSpace(s);model.current=s.id;s.active=t?.id||'';selected.clear();anchor=t?.id;render()
 }
-function addTab(cwd,s=space(),allowFetch=true){
+function addTab(cwd,s=space(),allowFetch=true,ticket){
  const t=newTab(cwd||s.dir);
+ if(ticket)scriptTickets.set(t.root,ticket);
  if(allowFetch)freshTabs.add(t);
  s.tabs.push(t);activate(s,t)
 }
@@ -688,6 +716,7 @@ function editSpace(existing=null,ids=[],folder=''){
      if(!name.getClientRects().length)body.querySelector('.overrides').open=false;
      name.setAttribute('aria-invalid','true');name.focus();return false
    }
+   if(!existing||existing.dir!==dir)rememberProject(dir);
    const settings={name:value,dir,color,icon:mark,overrides:readOptions()};
    if(general)settings.customColor=!neutral;
    if(existing){Object.assign(existing,settings);render()}
@@ -793,7 +822,10 @@ function action(name){
  case 'float':post('float');break;
  case 'git':if(v?.branch)gitPanel(v);break;
  case 'space':editSpace();break;
- case 'open':chooseFolder(s.dir,p=>addTab(p));break;
+ case 'open':chooseFolder(s.dir,p=>{rememberProject(p);addTab(p)});break;
+ case 'scripts':if(v)projectScripts();break;
+ case 'recentProjects':recentProjects();break;
+ case 'zoom':if(t)toggleZoom(t,t.active);break;
  case 'sidebar':if(!$('#unfloat').hidden)post('float');setZen(false);setSidebar(!model.rail);refocus();break;
  case 'switch':switcher();break;
  case 'move':if(t)moveDialog(selected.size?[...selected]:[t.id]);break;
@@ -842,6 +874,8 @@ function setup(){
   const items=[
    [tr('Палитра команд…'),'search',commandPalette,'⌘⇧P'],
    [tr('История команд…'),'clock',()=>historyPanel(),'⌘⇧F'],
+   ...(activeView()?[[tr('Скрипты проекта…'),'play',projectScripts,'⌘⌥R']]:[]),
+   [tr('Недавние проекты…'),'clock',recentProjects,'⌘⌥O'],
    [tr('Шаблоны вкладок…'),'split',templatePanel],
    [$('#unfloat').hidden?tr('Плавающее окно'):tr('Вернуть размер окна'),'expand',()=>action('float'),'⌘⌥↩'],
    ...(closedTabs.length?[[tr('Вернуть закрытую вкладку'),'restore',restoreTab,'⌘⇧T']]:[]),

@@ -1,4 +1,4 @@
-"""Exercise an actual install on quit with a throwaway key and a loopback feed."""
+"""Exercise install on quit and relaunch with a throwaway key and a loopback feed."""
 import base64
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -24,7 +24,7 @@ def run(*args, **kwargs):
     sp.run(args, check=True, **kwargs)
 
 
-def test(folder):
+def test(folder, mode):
     tools = folder / "sparkle"
     run("bash", "scripts/sparkle.sh", tools)
     site = folder / "site"
@@ -66,6 +66,7 @@ print(key.publicKey.rawRepresentation.base64EncodedString())
             run("codesign", "--force", "--sign", "-", host)
 
         stamp(info["CFBundleVersion"], version)
+        run(executable, "--preview", timeout=15)
         dmg = site / f"download/v{version}/yatt-{version}-arm64.dmg"
         dmg.parent.mkdir(parents=True)
         run("hdiutil", "create", "-quiet", "-srcfolder", host, "-volname", "yatt probe", "-format", "UDZO", dmg)
@@ -89,8 +90,8 @@ print(key.publicKey.rawRepresentation.base64EncodedString())
         stamp(1, "0.1.0")
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            run(executable, timeout=60)
-            for _ in range(120):
+            run(executable, mode, timeout=60)
+            for _ in range(400):
                 if plist.exists() and plistlib.loads(plist.read_bytes())["CFBundleVersion"] == info["CFBundleVersion"]:
                     run("codesign", "--verify", "--deep", "--strict", host)
                     print("PASS Sparkle replaced the isolated app after it quit")
@@ -98,11 +99,23 @@ print(key.publicKey.rawRepresentation.base64EncodedString())
                 time.sleep(0.25)
             else:
                 raise RuntimeError("The update was not installed")
+            marker = host.parent / "reopened"
+            if mode == "--restart":
+                for _ in range(80):
+                    if marker.is_file() and marker.read_text() == info["CFBundleVersion"]:
+                        print("PASS Sparkle reopened the updated app")
+                        break
+                    time.sleep(0.25)
+                else:
+                    raise RuntimeError("Missing new app launch")
+            elif marker.exists():
+                raise RuntimeError("Unexpected relaunch")
         finally:
             server.shutdown()
 
 
 if __name__ == "__main__":
     Path("check.noindex").mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=root / "check.noindex") as tmp:
-        test(Path(tmp))
+    for mode in ("--restart", "--defer", "--busy"):
+        with tempfile.TemporaryDirectory(dir=root / "check.noindex") as tmp:
+            test(Path(tmp), mode)

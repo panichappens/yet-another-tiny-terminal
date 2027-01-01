@@ -93,8 +93,11 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     return p
   }()
   var launcherPort: CFMessagePort?
+  // A launch ticket is consumed exactly once, never serialized into a layout.
+  private var pendingScript: (ticket: String, directory: String, command: String)?
   var launchQueue = [Obj]()
   var active = [String: Session](), layout = Obj()
+  private var updateApproval: (until: TimeInterval, jobs: Set<pid_t>)?
   private var jobTimer: Timer?, saveTimer: Timer?, pendingLayout: Obj?
   var ready = false, reloading = false, hotkey = false, shouldQuit = false
   var notifications = false {
@@ -173,7 +176,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     backdrop.addSubview(v)
     if !qa {
       let updates = SPUUpdater(hostBundle: .main, applicationBundle: .main,
-                               userDriver: UpdatePanel(owner: w), delegate: nil)
+                               userDriver: UpdatePanel(owner: w) { [weak self] in
+                                 self?.prepareUpdateRestart() ?? false
+                               }, delegate: nil)
       do {
         try updates.start()
         let enabled = (layout["prefs"] as? Obj)?["autoUpdates"] as? Bool ?? true
@@ -253,8 +258,24 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     app.terminate(nil)
     return false
   }
+  private var busyShells: Set<pid_t> { Set(active.values.filter(\.busy).map(\.pid)) }
+  private func prepareUpdateRestart() -> Bool {
+    let jobs = busyShells
+    if !jobs.isEmpty && !ask(tr("Перезапустить yatt?"),
+      tr("Активные процессы будут остановлены. Пространства, вкладки и папки сохранятся."),
+      tr("Перезапустить")) { return false }
+    // Consume this once, and re-check for jobs started while Sparkle prepared to quit.
+    updateApproval = (ProcessInfo.processInfo.systemUptime + 10, jobs)
+    return true
+  }
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-    if !qa && !shouldQuit && (active.count > 1 || active.values.contains(where: { $0.busy })) {
+    let approval = updateApproval
+    updateApproval = nil
+    let jobs = busyShells
+    let restarting = approval.map {
+      ProcessInfo.processInfo.systemUptime <= $0.until && jobs.isSubset(of: $0.jobs)
+    } ?? false
+    if !qa && !shouldQuit && !restarting && (active.count > 1 || !jobs.isEmpty) {
       guard
         ask(
           tr("Завершить {0}?", appName),
@@ -321,6 +342,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     add(shell, tr("Закрепить или открепить вкладку"), "", "pin")
     add(shell, tr("Новое пространство…"), "n", "space", [.command, .shift])
     add(shell, tr("Открыть папку во вкладке…"), "o", "open")
+    add(shell, tr("Недавние проекты…"), "o", "recentProjects", [.command, .option])
+    add(shell, tr("Скрипты проекта…"), "r", "scripts", [.command, .option])
     add(shell, tr("Локальные порты"), "", "ports")
     add(shell, tr("Файлы и папки…"), "o", "browse", [.command, .shift])
     add(shell, tr("Шаблоны вкладок…"), "", "templates")
@@ -352,6 +375,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     add(view, tr("Развернуть все результаты"), "", "blockExpand")
     view.addItem(.separator())
     add(view, tr("Боковая панель"), "b", "sidebar")
+    add(view, tr("Развернуть или вернуть панель"), "\r", "zoom")
     add(view, tr("Дзен"), "\r", "zen", [.command, .shift])
     add(view, tr("Увеличить шрифт"), "=", "up")
     add(view, tr("Уменьшить шрифт"), "-", "down")
@@ -467,6 +491,39 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     }
     finish()
   }
+  private func projectRequest(_ request: Obj, session: Session?) {
+    guard let token = request["token"] as? String else { return }
+    if let folder = request["folder"] as? String {
+      if let path = checkedFolder(folder) { respond(token, ["path": path]) }
+      else { respond(token, ["error": tr("Папка недоступна.")]) }
+      return
+    }
+    guard let session else { respond(token, ["error": tr("Сеанс завершён")]); return }
+    let dir = session.cwd
+    let selected = request["selected"] as? [String:String]
+    DispatchQueue.global(qos: .userInitiated).async {
+      let catalog = ProjectScript.discover(from: dir, home: home.path)
+      let rows = catalog.tasks.map { ["name": $0.name, "source": $0.source,
+                                      "detail": $0.detail, "command": $0.command] }
+      DispatchQueue.main.async {
+        guard self.active[session.id] === session, session.cwd == dir else {
+          self.respond(token, ["error": tr("Папка изменилась. Открой список заново.")]); return
+        }
+        if let selected {
+          guard catalog.root == request["root"] as? String,
+                let index = rows.firstIndex(of: selected) else {
+            self.respond(token, ["error": tr("Скрипт изменился. Открой список заново.")]); return
+          }
+          let ticket = UUID().uuidString
+          self.pendingScript = (ticket, catalog.root, catalog.tasks[index].command)
+          self.respond(token, ["ticket": ticket, "root": catalog.root])
+        } else {
+          self.respond(token, ["root": catalog.root, "tasks": rows, "files": catalog.files])
+        }
+      }
+    }
+  }
+
   func start(id: String, obj: Obj, cols: Int32, rows: Int32) {
     guard UUID(uuidString: id) != nil else { return }
     if let old = active[id] {
@@ -476,10 +533,18 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     }
     let source = active[obj["duplicateOf"] as? String ?? ""]
     let cwd = directory(source?.cwd ?? obj["cwd"] as? String ?? "")
+    var projectCommand = ""
+    if let ticket = obj["ticket"] as? String {
+      guard let task = pendingScript, task.ticket == ticket, task.directory == cwd else {
+        send("exit", ["id": id, "error": tr("Не удалось запустить скрипт.")]); return
+      }
+      pendingScript = nil
+      projectCommand = task.command
+    }
     guard
       let s = Session(
         id: id, dir: cwd, cols: cols, rows: rows, tools: tools, sandbox: qa ? home.path : "",
-        compact: obj["shellTheme"] as? Bool != true, fetchMode: obj["fetchMode"] as? String ?? "")
+        compact: obj["shellTheme"] as? Bool != true, projectCommand: projectCommand, fetchMode: obj["fetchMode"] as? String ?? "")
     else {
       send("exit", ["id": id, "error": tr("Не удалось запустить zsh")])
       return
@@ -557,6 +622,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     case "save": if let dict = o["value"] as? Obj { scheduleSave(dict) }
     case "check": s?.check(forceBranch: o["refresh"] as? Bool == true)
     case "float": setFloating(normalFrame == nil)
+    case "project": projectRequest(o, session: s)
     case "file": fileRequest(o,base:s?.cwd ?? home.path)
     case "worktree":
       guard let token = o["token"] as? String else { return }
