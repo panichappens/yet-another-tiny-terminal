@@ -7,13 +7,14 @@ QA=1 BUILD_DIR=check.noindex bash build.sh
 cd check.noindex
 dir=$(mktemp -d ./test.XXXXXXXX)
 cd "$dir"
-mkdir -p qa-home/app
+mkdir -p qa-home/app "qa-home/test folder"
 fixture_git() {
   HOME="$PWD/qa-home" GIT_CONFIG_NOSYSTEM=1 git -C qa-home/app -c user.name=QA -c user.email=qa@example.invalid "$@"
 }
 fixture_git init -q -b test-main
 fixture_git commit -q --allow-empty -m base
 fixture_git branch preview
+echo '.env' >> qa-home/app/.git/info/exclude
 printf '%s\n' 'draft change' > qa-home/app/draft.txt
 fixture_git add draft.txt
 fixture_git stash push -q -m 'Draft UI'
@@ -34,6 +35,10 @@ TT_ORDER+=:rc
 if [[ -n ${TT_QA_AUTOSUGGESTIONS:-} ]]; then
   source "$TT_QA_AUTOSUGGESTIONS"
 fi
+serve_demo() {
+  /usr/bin/python3 -u -c 'import socket,time; s=socket.socket(); s.bind(("127.0.0.1",0)); s.listen(); print("BOUND",s.getsockname()[1]); time.sleep(60)'
+}
+port_error() { print "Error: port $1 is already in use"; return 1; }
 alias tt_alias='print -r -- "$TT_ORDER autosuggest=$+functions[_zsh_autosuggest_start]"'
 PROMPT='TestTheme> '
 RPROMPT='THEME_RIGHT'

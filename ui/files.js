@@ -67,6 +67,9 @@ function linksAt(v,y){
      activate(event){
        if(!event.metaKey)return;
        event.preventDefault();event.stopPropagation();
+       if(/^(?:localhost|127\.0\.0\.1):[1-9]\d{0,4}$/i.test(token)&&path.line<=65535){
+         openLink(event,'http://'+token);return
+       }
        openLocal(path.text,{base,line:path.line,column:path.column})
      }};
    links.push(link)

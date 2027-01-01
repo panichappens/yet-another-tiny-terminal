@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="preferences.css">
 <link rel="stylesheet" href="blocks.css">
 <link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="developer.css">
 </head>
 <body>
 <div id="app">
@@ -51,6 +52,7 @@
   <button id="cwd" data-icon="folder" title="Открыть папку в Finder"><span></span></button>
   <button id="branch" data-icon="branch" hidden aria-haspopup="dialog"><span></span><small id="changes" hidden></small><small id="tracking" hidden></small></button>
   <div class="spacer"></div>
+  <button id="ports" title="Локальные порты" data-icon="ports" aria-haspopup="dialog"><span></span></button>
   <div id="elapsed" hidden></div>
   <button id="badge" title="Переключить пространство"><span></span></button>
   <div id="shell" data-icon="terminal"><span>zsh</span></div>
@@ -77,5 +79,6 @@
 <script src="history.js"></script>
 <script src="workspace.js"></script>
 <script src="files.js"></script>
+<script src="developer.js"></script>
 <script src="app.js"></script>
 </body></html>

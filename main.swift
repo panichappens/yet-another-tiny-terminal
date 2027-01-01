@@ -23,6 +23,9 @@ let library =
 let statePath = library.appendingPathComponent("layout.json")
 let uiPath = resources.appendingPathComponent("ui/index.html")
 let tools = resources.appendingPathComponent("bin").path
+if CommandLine.arguments.dropFirst().first == "--cli" {
+  exit(runLauncher(Array(CommandLine.arguments.dropFirst(2))))
+}
 let app = NSApplication.shared
 
 // Git and file operations also produce messages on background queues.
@@ -89,6 +92,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     p.level = .floating
     return p
   }()
+  var launcherPort: CFMessagePort?
+  var launchQueue = [Obj]()
   var active = [String: Session](), layout = Obj()
   private var jobTimer: Timer?, saveTimer: Timer?, pendingLayout: Obj?
   var ready = false, reloading = false, hotkey = false, shouldQuit = false
@@ -194,6 +199,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         exit(6)
       }
     }
+    registerLauncher()
     v.loadFileURL(uiPath, allowingReadAccessTo: resources)
   }
   func webView(
@@ -298,6 +304,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     a.addItem(withTitle: tr("Проверить обновления…"),
               action: #selector(checkUpdates), keyEquivalent: "").target = self
     add(a, tr("Настройки…"), ",", "prefs")
+    let services = NSMenu(title: tr("Службы"))
+    a.addItem(withTitle: services.title, action: nil, keyEquivalent: "").submenu = services
+    app.servicesMenu = services
     a.addItem(.separator())
     a.addItem(
       withTitle: tr("Скрыть {0}", appName), action: #selector(NSApplication.hide(_:)),
@@ -312,6 +321,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     add(shell, tr("Закрепить или открепить вкладку"), "", "pin")
     add(shell, tr("Новое пространство…"), "n", "space", [.command, .shift])
     add(shell, tr("Открыть папку во вкладке…"), "o", "open")
+    add(shell, tr("Локальные порты"), "", "ports")
     add(shell, tr("Файлы и папки…"), "o", "browse", [.command, .shift])
     add(shell, tr("Шаблоны вкладок…"), "", "templates")
     shell.addItem(.separator())
@@ -514,6 +524,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
          "floating": normalFrame != nil, "language": interfaceLanguage.code, "english": interfaceLanguage.english,
          "version": Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""])
       reloading = false
+      for request in launchQueue { send("launch",request) }
+      launchQueue.removeAll()
       if qa && fm.fileExists(atPath: resources.appendingPathComponent("qa.js").path) {
         let testText = try! String(
           contentsOf: resources.appendingPathComponent("qa.js"), encoding: .utf8)
@@ -546,6 +558,15 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     case "check": s?.check(forceBranch: o["refresh"] as? Bool == true)
     case "float": setFloating(normalFrame == nil)
     case "file": fileRequest(o,base:s?.cwd ?? home.path)
+    case "worktree":
+      guard let token = o["token"] as? String else { return }
+      guard let s else { respond(token,["error":tr("Сеанс завершён")]); return }
+      let dir = s.cwd
+      let live = o["kind"] as? String == "remove" ? active.values.map { $0.cwd } : []
+      gitQueue.async {
+        let reply = worktreeAction(dir, request:o, live:live)
+        DispatchQueue.main.async { self.respond(token,reply) }
+      }
     case "gitDetail":
       guard let s, let token=o["token"] as? String else { return }
       let dir=s.cwd, root=o["root"] as? String ?? "", kind=o["kind"] as? String ?? ""
@@ -569,6 +590,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
           }
         }
       }
+    case "ports":
+      if let token = o["token"] as? String { portRequest(o, token:token) }
+    case "installCLI": installCLI()
     case "choose": if !qa { chooseDirectory(id, text) }
     case "pasteboard":
       if !qa, let text = NSPasteboard.general.string(forType: .string) {
@@ -635,6 +659,14 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
       }
     case "qa" where qa:
       print(text)
+      if let mode = o["service"] as? String {
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        board.writeObjects([home.appendingPathComponent("app",isDirectory:true) as NSURL])
+        var error: NSString?
+        receiveFolder(board, userData:mode, error:&error)
+        if let error { print(error); exit(12) }
+      }
       if let expected = o["language"] as? String {
         let commands = app.mainMenu?.items.flatMap { $0.submenu?.items ?? [] } ?? []
         guard commands.contains(where: {

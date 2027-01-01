@@ -9,6 +9,9 @@ const uid=()=>crypto.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.repl
  const n=crypto.getRandomValues(new Uint8Array(1))[0]&15;return (c==='x'?n:n&3|8).toString(16);
 });
 const symbols={
+ ports:'M8 3v5m8-5v5M5 8h14v4a7 7 0 0 1-14 0ZM12 19v3',
+ external:'M14 4h6v6M20 4l-10 10M10 5H5v14h14v-5',
+ stop:'M6 4h12q2 0 2 2v12q0 2-2 2H6q-2 0-2-2V6q0-2 2-2Z',
  expand:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',file:'M5 3h9l5 5v13H5V3m9 0v5h5M8 12h8m-8 4h6',
  next:'m9 6 6 6-6 6',back:'m15 6-6 6 6 6',eye:'M2 12Q12 -3 22 12Q12 27 2 12ZM9 12a3 3 0 1 1 6 0 3 3 0 0 1-6 0',
  ram:'M4 5h16q2 0 2 2v8q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM6 9v4m4-4v4m4-4v4m4-4v4M5 17v2m4-2v2m6-2v2m4-2v2',
@@ -324,10 +327,10 @@ function choosePane(t,id,focus=true){
  if(activeView())activeView().notice=false;
  footer();paintTabs();save();if(focus)refocus()
 }
-function split(axis){
- let s=space(),t=activeTab();if(!t){addTab();return}
+function split(axis,cwd){
+ let s=space(),t=activeTab();if(!t){addTab(cwd);return}
  if(leaves(t.root).length>=8){notice(tr('В одной вкладке помещается до восьми панелей'));return}
- const old=activeLeaf(),next=leaf(old.cwd);
+ const old=activeLeaf(),next=leaf(cwd||old.cwd);
  function cut(n){
    if(n===old)return {axis,ratio:.5,a:n,b:next};
    if(n.axis){n.a=cut(n.a);n.b=cut(n.b)}
@@ -600,8 +603,8 @@ function choices(label,items,idx,onPick){
 function chooseFolder(path,callback){
  const id=uid();folderCallback={id,callback};post('choose',{id,text:path})
 }
-function editSpace(existing=null,ids=[]){
- const current=existing||{dir:ids.length?activeLeaf(space().tabs.find(t=>ids.includes(t.id))).cwd:home,color:model.spaces.length%projectColors.length,icon:'folder',name:''};
+function editSpace(existing=null,ids=[],folder=''){
+ const current=existing||{dir:folder||(ids.length?activeLeaf(space().tabs.find(t=>ids.includes(t.id))).cwd:home),color:model.spaces.length%projectColors.length,icon:'folder',name:folder?base(folder):''};
  const form=modal(existing?tr('Настройки пространства'):tr('Новое пространство'),current.icon);
  form.className='space-editor';
  const general=existing?.id==='general',body=el('div','space-fields'),title=form.querySelector('h2');
@@ -629,8 +632,8 @@ function editSpace(existing=null,ids=[]){
    browse.setAttribute('aria-label',tr('Папка для новых вкладок')+' · '+short(dir))
  }
  showPath();
- const icons=(general?['home']:[]).concat(spaceIcons);
- const iconNames={home:tr('Дом'),folder:tr('Папка'),terminal:tr('Терминал'),code:tr('Код'),server:tr('Сервер'),cloud:tr('Облако'),box:tr('Пакет'),bolt:tr('Молния'),star:tr('Звезда')};
+ const icons=(general?['home']:current.worktree?['branch']:[]).concat(spaceIcons);
+ const iconNames={branch:tr('Ветка Git'),home:tr('Дом'),folder:tr('Папка'),terminal:tr('Терминал'),code:tr('Код'),server:tr('Сервер'),cloud:tr('Облако'),box:tr('Пакет'),bolt:tr('Молния'),star:tr('Звезда')};
  const group=choices(tr('Значок'),icons.map(k=>[iconNames[k],k]),icons.indexOf(mark),i=>{mark=icons[i];updatePreview()});
  const colors=projectColors.map((name,i)=>[tr(name),'','var(--swatch-'+i+')']);
  if(general)colors.push([tr('Нейтральный'),'','var(--accent)']);
@@ -748,6 +751,7 @@ function action(name){
  case 'palette':commandPalette();break;
  case 'history':historyPanel();break;
  case 'favorites':historyPanel(true);break;
+ case 'ports':portPanel();break;
  case 'templates':templatePanel();break;
  case 'previousSpace':{const last=recentSpaces()[1];if(last)activate(last);else switcher();break}
  case 'browse':if(v)browseFiles(v.n.cwd);break;
@@ -789,6 +793,10 @@ function setup(){
  $('#find').onclick=e=>action(e.shiftKey?'history':'search');
  $('#unfloat').onclick=()=>action('float');
  $('#settings').onclick=()=>preferences();
+ $('#ports').onclick=()=>{
+   const v=activeView();
+   portPanel(!v?.exited&&!v?.running?v?.lastResult?.port||0:0)
+ };
  $('#branch').onclick=()=>action('git');
  $('#unzen').onclick=()=>action('zen');
  $('#split').onclick=()=>split('horizontal');
@@ -918,6 +926,7 @@ window.tiny=(op,d={})=>{
  case 'notice':notice(d.text);break;
  case 'response':deliverResponse(d);break;
  case 'floating':if(d.on&&zen)setZen(false);$('#unfloat').hidden=!d.on;$('#app').classList.toggle('floating',d.on);requestAnimationFrame(fitAll);refocus();break;
+ case 'launch':launchRequest(d);break;
  case 'jump':focusById(d.id);break;
  case 'picked':if(folderCallback?.id===d.token){const cb=folderCallback.callback;folderCallback=null;if(d.path)cb(d.path);else refocus()}break;
  case 'files':{
