@@ -150,7 +150,7 @@ function palette(){
 }
 function termSettings(){
  const p=model.prefs;
- return {fontFamily:'"'+p.font+'", "MesloLGS NF", Menlo, monospace',fontSize:p.size,fontWeight:400,fontWeightBold:700,cursorStyle:p.cursor,cursorBlink:p.blink,cursorWidth:2,cursorInactiveStyle:'outline',lineHeight:1.34,scrollback:p.scrollback,minimumContrastRatio:4.5,theme:palette()}
+ return {fontFamily:'"'+p.font+'", "MesloLGS NF", Menlo, monospace',fontSize:p.size,fontWeight:400,fontWeightBold:700,cursorStyle:p.cursor,cursorBlink:p.blink,cursorWidth:2,cursorInactiveStyle:'none',lineHeight:1.34,scrollback:p.scrollback,minimumContrastRatio:4.5,theme:palette()}
 }
 const encoder=new TextEncoder();
 function toB64(data){
