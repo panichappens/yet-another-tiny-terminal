@@ -124,7 +124,8 @@ async function projectScripts(){
    }
    dismiss();rememberProject(root);
    if(pane)split('horizontal',root,answer.ticket);
-   else addTab(root,space(),false,answer.ticket)
+   else addTab(root,space(),false,answer.ticket);
+   plannedCommands.set(activeLeaf(),tasks[index].command)
  }
  input.oninput=draw;
  input.onkeydown=e=>{

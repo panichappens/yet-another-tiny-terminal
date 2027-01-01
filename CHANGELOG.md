@@ -6,6 +6,20 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
+### English
+
+- Press ⌘⌥J to find workspace processes, see ports, jump to output and stop or restart a task.
+- Save a launch plan with ⌘⌥L. Review commands and folders, then start up to eight tasks in tabs or panes.
+- Pin commands to a workspace from History and insert them from the command palette.
+- Command-click Python, TypeScript and Swift errors to open the source line, or follow a local server URL.
+
+### Русский
+
+- В ⌘⌥J видны процессы пространства и их порты. Перейди к выводу, останови или перезапусти задачу.
+- Создай сценарий через ⌘⌥L. Проверь команды и папки, затем запусти до восьми задач во вкладках и панелях.
+- Закрепляй команды за пространством в истории и вставляй их из палитры команд.
+- Нажми ⌘ и щёлкни по ошибке Python, TypeScript или Swift, чтобы перейти к строке в файле. Так же открываются локальные ссылки.
+
 ### Website and design
 
 - Explore yatt features in a fixed preview, try command completion in the browser demo and switch between DMG and Homebrew instructions. Browse four recent versions with shortcuts and links to the full release notes. See the [design guide](DESIGN.md).

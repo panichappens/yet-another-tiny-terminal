@@ -12,6 +12,7 @@ for module in vendor/*.js; do test -s "${module%.js}-LICENSE.txt"; done
 for script in build.sh test.sh scripts/*.sh; do bash -n "$script"; done
 for script in bin/* shell/.zsh*; do zsh -fn "$script"; done
 for script in qa.js ui/*.js site/*.js; do node --check "$script"; done
+node scripts/test-links.js
 python3 -B site/test_build.py
 for script in bin/yatt bin/yattfetch bin/tinyfetch; do test -x "$script"; done
 python3 scripts/release_notes.py >/dev/null

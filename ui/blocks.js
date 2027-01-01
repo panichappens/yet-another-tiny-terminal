@@ -63,6 +63,7 @@ function commandBlocks(v){
  function clearScreen(){
    const keep=atPrompt();
    clear();term.clear();
+   if(v.lastResult)delete v.lastResult.cmd;
    if(v.lastResult?.port){v.lastResult.port=0;if(activeView()===v)updatePortBadge(v)}
    if(keep)markPrompt(true)
  }
@@ -80,6 +81,10 @@ function commandBlocks(v){
    if(!start||!out){start?.dispose();out?.dispose();return}
    if(v.compactPrompt&&!anchored)trackPrompt(start);
    pending={start,out,compact:!!anchored,cwd:v.n.cwd};
+   if(v.running&&anchored&&cursor-y<=10){
+     const cmd=read(y,cursor);
+     if(safeLine(cmd))v.running.cmd=cmd
+   }
  }
  function finish({code,ms}){
    const g=pending;pending=null;

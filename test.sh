@@ -4,9 +4,15 @@ set -eu
 unset NO_COLOR STY TMUX
 cd "$(dirname "$0")"
 QA=1 BUILD_DIR=check.noindex bash build.sh
+clang -Wall '-DYATT_VERSION="test"' -c PTY.c -o check.noindex/job-test.o
+swiftc -module-cache-path check.noindex/cache -import-objc-header PTY.h -framework Carbon \
+  ProjectJobs.swift scripts/job-test/main.swift check.noindex/job-test.o -o check.noindex/job-test
+tools="$PWD/bin"
 cd check.noindex
 dir=$(mktemp -d ./test.XXXXXXXX)
 cd "$dir"
+mkdir -p job-home
+(cd job-home && ../../job-test "$tools")
 mkdir -p qa-home/app "qa-home/test folder"
 fixture_git() {
   HOME="$PWD/qa-home" GIT_CONFIG_NOSYSTEM=1 git -C qa-home/app -c user.name=QA -c user.email=qa@example.invalid "$@"
@@ -55,6 +61,10 @@ printf 'preview:\n    echo Preview\n' > projects/qa-home/Studio/justfile
 for tool in npm just; do
   cat > "projects/bin/$tool" <<'EOF'
 #!/bin/sh
+if [ "$*" = "run dev" ]; then
+  exec /usr/bin/python3 -u -c 'import socket,time; s=socket.socket(); s.bind(("127.0.0.1",0)); s.listen(); print("LOCAL_DEV",s.getsockname()[1]); time.sleep(45)'
+fi
+if [ "$*" = "run build" ]; then echo READY_42; exit 0; fi
 echo "ARGS_$(basename "$0") $*"
 echo "$(basename "$0")" >> ran
 EOF

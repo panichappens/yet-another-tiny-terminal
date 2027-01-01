@@ -139,3 +139,21 @@ uint64_t tt_process_identity(pid_t pid,pid_t *parent){
   *parent=(pid_t)info.pbi_ppid;
   return info.pbi_start_tvsec*1000000ULL+info.pbi_start_tvusec;
 }
+
+// Only return immediate children. A shell pipeline can have several children
+// in the same process group. Never target a shell's own process group.
+int tt_children(pid_t shell, pid_t *children, int capacity){
+  int count=proc_listchildpids(shell,children,capacity*(int)sizeof(pid_t));
+  return count<0?0:(count>capacity?capacity:count);
+}
+int tt_job(pid_t shell, pid_t child, char *name, int size){
+  if(child<=1||shell<=1||child==shell)return 0;
+  struct proc_bsdinfo info={0};
+  if(proc_pidinfo(child,PROC_PIDTBSDINFO,0,&info,sizeof(info))!=sizeof(info)
+     ||info.pbi_uid!=getuid()||info.pbi_ruid!=getuid()
+     ||info.pbi_ppid!=(uint32_t)shell||info.pbi_status==SZOMB
+     ||info.pbi_pgid<=1||info.pbi_pgid==(uint32_t)shell
+     ||getsid(child)!=shell)return 0;
+  strlcpy(name,info.pbi_name[0]?info.pbi_name:info.pbi_comm,size);
+  return (int)info.pbi_pgid;
+}
