@@ -18,6 +18,9 @@ function insertSaved(cmd){
  dismiss();v.blocks.expand();v.term.scrollToBottom();paste(v,cmd)
 }
 function historyPanel(favorites=false){
+ const project=space();
+ const pinned=project.pins??=[];
+ const savedList=()=>favorites==='pins'?pinned:model.favorites;
  hideWelcome();endSearch(false);
  const form=modal(tr('История команд'),'clock');
  form.classList.add('history');
@@ -30,7 +33,9 @@ function historyPanel(favorites=false){
    stars=button(tr('Избранное'),()=>switchMode(true),'star'),bad=button(tr('Ошибки'),()=>{errors=!errors;update();input.focus()},'alert'),
    time=optionList([['0',tr('Любое время')],['1000',tr('От 1 с')],['5000',tr('От 5 с')],['30000',tr('От 30 с')],['60000',tr('От 1 мин')]],'0',tr('Длительность'));
  time.id='history-time';
- filters.append(all,stars,el('div','spacer'),bad,time);
+ const pins=button(tr('В проекте'),()=>switchMode('pins'),'pin','history-pins');
+ pins.title=spaceLabel(project);bad.classList.add('history-errors');
+ filters.append(all,stars,pins,el('div','spacer'),bad,time);
  const panes=el('div','history-panes'),list=el('div','history-list'),right=el('div','history-detail');
  const foot=el('div','palette-help'),counter=el('span');
  foot.append(counter,el('div','spacer'),el('span','',tr('↑ ↓   Выбрать')),el('span','',tr('↵   Перейти')));
@@ -40,14 +45,15 @@ function historyPanel(favorites=false){
    favorites=saved;input.value='';input.placeholder=saved?tr('Поиск по избранному'):tr('Поиск по командам и выводу');
    foot.lastChild.textContent=saved?tr('↵   Вставить'):tr('↵   Перейти');update();input.focus()
  }
- function toggleStar(item){
-   const old=model.favorites.find(x=>x.cmd===item.cmd);
-   if(!old&&model.favorites.length>=200){notice(tr('В избранном уже 200 команд'));return}
+ function toggleStar(item,local=false){
+   const collection=local?pinned:model.favorites;
+   const old=collection.find(x=>x.cmd===item.cmd);
+   if(!old&&collection.length>=200){notice(tr('В избранном уже 200 команд'));return}
    edit=true;
-   const name=textInput(old?.name||'',tr('Например, Проверка сборки')),saveName=button(tr('Сохранить'),commit,'','primary');
+   const name=textInput(old?.name||item.name||'',tr('Например, Проверка сборки')),saveName=button(tr('Сохранить'),commit,'','primary');
    const controls=el('div','inline-actions');
    controls.append(button(tr('Отмена'),()=>{select(idx);input.focus()}),saveName);
-   right.replaceChildren(el('b','',old?tr('Изменить название'):tr('В избранное')),field(tr('Название команды'),name),
+   right.replaceChildren(el('b','',old?tr('Изменить название'):local?tr('Закрепить в «{0}»',spaceLabel(project)):tr('В избранное')),field(tr('Название команды'),name),
      el('pre','',item.cmd),el('p','help',tr('Название и команда сохранятся на этом Mac. Проверь, что в команде нет секретов.')),controls);
    name.onkeydown=e=>{
      if(e.key==='Enter'){e.preventDefault();commit()}
@@ -55,7 +61,7 @@ function historyPanel(favorites=false){
    name.focus();name.select();
    function commit(){
      if(!name.value.trim()){name.focus();return}
-     if(old)old.name=name.value.trim();else model.favorites.unshift({name:name.value.trim(),cmd:item.cmd});
+     if(old)old.name=name.value.trim();else collection.unshift({name:name.value.trim(),cmd:item.cmd});
      save();input.focus();update()
    }
  }
@@ -77,13 +83,17 @@ function historyPanel(favorites=false){
    info.append(el('span','',favorites?item.name:short(item.g.cwd)),el('div','spacer'));
    if(!favorites&&item.g.code)info.append(el('small','danger',tr('Код ')+item.g.code));
    if((item.plain||favorites)&&safeLine(item.cmd)){
-     info.append(iconAction(fav?tr('Изменить название'):tr('В избранное'),fav?'rename':'star',()=>toggleStar(item),'save-star'))
+     const pin=pinned.some(x=>x.cmd===item.cmd);
+     if(favorites!=='pins')info.append(iconAction(fav?tr('Изменить название'):tr('В избранное'),fav?'rename':'star',()=>toggleStar(item),'save-star'));
+     const mark=iconAction(pin?tr('Переименовать в «{0}»',spaceLabel(project)):tr('Закрепить в «{0}»',spaceLabel(project)),
+       favorites==='pins'?'rename':'pin',()=>toggleStar(item,true),'save-pin');
+     mark.classList.toggle('pinned',pin);info.append(mark)
    }
    right.replaceChildren(info,el('code','history-cmd',item.cmd));
    if(favorites){
      right.append(el('p','help',tr('Команда появится в текущей строке ввода. Для запуска нажми Enter.')),el('div','spacer'));
-     actions.append(iconAction(tr('Убрать из избранного'),'trash',()=>{
-       model.favorites=model.favorites.filter(x=>x!==item);save();update();input.focus()
+     actions.append(iconAction(favorites==='pins'?tr('Открепить команду'):tr('Убрать из избранного'),'trash',()=>{
+       const saved=savedList(),at=saved.indexOf(item);if(at>=0)saved.splice(at,1);save();update();input.focus()
      },'danger'))
    }else{
      const content=item.output(),pre=el('pre','history-output');
@@ -100,7 +110,7 @@ function historyPanel(favorites=false){
    right.append(actions)
  }
  function append(item){
-   const i=rows.length,row=button('',()=>{select(i);input.focus()},favorites?'star':item.g.code?'alert':'terminal','history-item');
+   const i=rows.length,row=button('',()=>{select(i);input.focus()},favorites==='pins'?'pin':favorites?'star':item.g.code?'alert':'terminal','history-item');
    const label=el('span','row-label'),meta=favorites?item.cmd:tabTitle(item.v.t)+'  ·  '+new Date(item.g.at).toLocaleTimeString(document.documentElement.lang,{hour:'2-digit',minute:'2-digit'});
    label.append(el('b','',favorites?item.name:item.cmd),el('small','',meta));
    row.append(label);
@@ -110,9 +120,10 @@ function historyPanel(favorites=false){
  }
  // Read the live buffer in small batches. Never add scrollback to the saved layout.
  function update(){
-   const token=++epoch,source=favorites?model.favorites:items,q=input.value.trim().toLowerCase();
+   const token=++epoch,source=favorites?savedList():items,q=input.value.trim().toLowerCase();
    query=q;edit=false;rows=[];idx=-1;list.replaceChildren();right.replaceChildren();
-   all.setAttribute('aria-pressed',String(!favorites));stars.setAttribute('aria-pressed',String(favorites));
+   all.setAttribute('aria-pressed',String(!favorites));stars.setAttribute('aria-pressed',String(favorites===true));
+   pins.setAttribute('aria-pressed',String(favorites==='pins'));
    bad.hidden=time.hidden=favorites;bad.setAttribute('aria-pressed',String(errors));
    const ms=Number(time.value);
    let pos=0;
@@ -128,7 +139,7 @@ function historyPanel(favorites=false){
      }
      counter.textContent=pos<source.length?tr('Поиск…'):spaceLabel(space())+' · '+rows.length;
      if(pos<source.length)setTimeout(scan,0);
-     else if(!rows.length)list.append(el('p','no-match',q||errors||ms?tr('Ничего не найдено'):favorites?tr('Добавь команду из истории через звёздочку.'):tr('Здесь появятся выполненные команды.')))
+     else if(!rows.length)list.append(el('p','no-match',q||errors||ms?tr('Ничего не найдено'):favorites==='pins'?tr('Закрепи команду из истории значком булавки.'):favorites?tr('Добавь команду из истории через звёздочку.'):tr('Здесь появятся выполненные команды.')))
    }
    scan()
  }

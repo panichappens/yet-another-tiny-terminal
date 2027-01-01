@@ -1,4 +1,29 @@
 {
+  "1.4.0": {
+    "title": ["Tasks and launch plans", "Задачи и сценарии"],
+    "items": [
+      {
+        "icon": "pulse", "keys": "⌘⌥J",
+        "en": ["Project processes", "Find the task behind a local port, jump to its output, stop it or restart it in a new tab."],
+        "ru": ["Процессы проекта", "Найди задачу по порту, перейди к выводу, останови её или перезапусти в новой вкладке."]
+      },
+      {
+        "icon": "play", "keys": "⌘⌥L",
+        "en": ["Launch plans", "Give each command a folder and a pane. Review the plan and start up to eight tasks together."],
+        "ru": ["Сценарии запуска", "Выбери папку и панель для каждой команды. Проверь сценарий и запусти до восьми задач вместе."]
+      },
+      {
+        "icon": "terminal", "keys": "⌘⇧F",
+        "en": ["Workspace commands", "Pin a command in History and find it by name in the command palette for that workspace."],
+        "ru": ["Команды пространства", "Закрепи команду в истории. В этом пространстве её можно найти по имени через палитру команд."]
+      },
+      {
+        "icon": "zoom",
+        "en": ["Smart links", "Command-click a Python, TypeScript or Swift error to jump to the source line. Local server links keep the full path."],
+        "ru": ["Умные ссылки", "Нажми ⌘ и щёлкни по ошибке Python, TypeScript или Swift, чтобы перейти к строке в файле. У ссылок на локальный сервер сохраняется полный путь."]
+      }
+    ]
+  },
   "1.3.0": {
     "title": ["Scripts and panes", "Скрипты и панели"],
     "items": [

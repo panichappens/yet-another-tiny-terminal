@@ -96,9 +96,19 @@ if [[ -n $_tt_task && -o interactive && -t 1 ]]; then
     local invocation=$_tt_task directory=$_tt_task_dir
     unset _tt_task _tt_task_dir
     builtin cd -q -- "$directory" || return 1
+    local line=0
+    if [[ $invocation == 'line:'* ]]; then
+      line=1
+      invocation=${invocation#line:}
+    fi
     builtin printf '\033]7714;prompt\007%s\n' "$invocation"
     (( $+functions[_tiny_preexec] )) && _tiny_preexec
-    command "${(@s: :)invocation}"
+    if (( line )); then
+      # An explicitly reviewed scenario runs in a separate, non-interactive shell.
+      command /bin/zsh -c "$invocation"
+    else
+      command "${(@s: :)invocation}"
+    fi
     _tiny_precmd
   }
   add-zsh-hook precmd _tt_run_once

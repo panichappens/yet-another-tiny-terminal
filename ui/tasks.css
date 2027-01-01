@@ -1,0 +1,57 @@
+/* Project tools share the sheet, controls and keyboard focus of the script picker. */
+#dialog.tasks{width:min(590px,94vw);display:flex;flex-direction:column;gap:14px;padding:18px;overflow:auto}
+#dialog.tasks h2{flex:none;min-width:0;margin:0 0 2px;gap:9px}
+.tasks h2 .project-path{max-width:36%}
+.tasks h2 button,.tasks .inline-actions button:not(.primary,.danger){color:var(--muted)}
+.tasks :is(.inline-actions,h2) button:has(>.icon:only-child){padding:4px;min-width:28px;min-height:28px}
+.tasks .inline-actions small,.tasks small.help{color:var(--faint);font-size:12px;line-height:1.4;white-space:normal}
+.tasks .inline-actions button{white-space:nowrap;font-size:12px}
+.tasks>.inline-actions>:is(input,select){min-width:0;flex:1}
+.tasks>.inline-actions>.primary{padding:7px 15px}
+.plan-steps,.plan-body,.jobs-list{max-height:min(420px,53vh);overflow:auto;scrollbar-width:thin;min-height:68px}
+.plan-steps,.plan-preview{display:grid;gap:9px;min-width:0}
+.plan-preview-row,.step-editor{padding:10px 12px;border-radius:12px;background:var(--well);border:1px solid var(--hair);min-width:0}
+.plan-location{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px}
+.plan-location b{font-weight:550;white-space:nowrap}
+.step-cwd span,.job-state{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.plan-location span{margin-left:auto;text-align:right;overflow-wrap:anywhere;white-space:pre-wrap}
+.plan-preview code{display:block;font:500 13px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;margin-top:8px}
+.plan-preview code:before{content:'❯ ';color:var(--activity)}
+#dialog.tasks input.step-line{font:13px var(--mono)}
+#dialog.tasks .step-editor input{margin-top:8px;background:var(--hover)}
+.step-editor .inline-actions{gap:4px}
+.step-editor small{min-width:16px;text-align:center}
+.step-editor .step-cwd{flex:1;min-width:0;justify-content:start;padding:4px 6px}
+#dialog.tasks .step-editor select{width:auto;font-size:12px;padding:3px 7px;min-height:26px}
+.task-row,.job-open,.job-tools{display:flex;align-items:center;min-width:0}
+.task-row{padding:4px 6px 4px 2px;border-radius:10px;gap:12px}
+.task-row:hover,.task-row:focus-within{background:var(--hover)}
+.job-open{flex:1;justify-content:flex-start;gap:12px;padding:8px 9px;text-align:left}
+.job-open:hover{background:transparent}
+.job-open b{font:500 13px/1.45 var(--mono)}
+.job-open .icon{color:var(--activity)}
+.task-row.finished .job-open .icon{color:var(--swatch-5)}
+.task-row.failed :is(.job-open .icon,.job-state),.job-tools .job-stop:hover{color:var(--danger)}
+.job-state,.job-time{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.job-state{max-width:20%;color:var(--activity)}
+.job-time{text-align:right;min-width:55px}
+.job-tools{width:60px;gap:3px;color:var(--muted)}
+.job-tools button{width:28px;height:28px;padding:4px}
+.job-tools .icon{width:15px;height:15px}
+.jobs-note{font-variant-numeric:tabular-nums}
+.jobs-list{max-height:min(420px,62vh)}
+.jobs-list .palette-group{padding:8px 9px}
+.save-pin.pinned .icon{fill:currentColor;color:var(--activity)}
+.history-filters{flex-wrap:wrap}
+@media(max-width:600px){
+ .task-row{gap:6px}
+ .job-open{padding-inline:3px;gap:7px}
+ .job-open b{font-size:12px}
+ .tasks .inline-actions{gap:4px}
+ #dialog.tasks{padding:13px}
+ .history-filters button{padding-inline:6px}
+}
+@media(max-height:460px){
+ #dialog.tasks{gap:7px;padding:12px}
+ .plan-steps,.plan-body,.jobs-list{max-height:42vh}
+}

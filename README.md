@@ -83,8 +83,25 @@ Check the command and its source. The preview can be partial. Run tasks only in 
 
 Use **⌘⌥O** to reopen a project or return to an existing pane. The last 12 folders you opened are kept locally. Remove individual entries or clear the list at any time.
 
+### Project processes and launch plans
+
+Press **⌘⌥J** to see tasks in the current workspace. Search by command, folder, PID or port. Click a row to return to its output. The list includes running jobs and the last recognized command from each idle pane. Refresh to check for new ports.
+
+Stop asks for confirmation and sends SIGTERM to the task’s process group after checking the shell, owner and start time again. Restart shows the command and folder for review, waits for the old task to stop and opens a new tab to preserve earlier output. If the original command is unavailable, enter it manually. Shell built-ins without their own process group can be interrupted from the pane.
+
+![Project processes with a local port and links to output](docs/images/jobs-en.png)
+
+Press **⌘⌥L** to save a launch plan for the current workspace. For example, start `npm run dev` in a new tab, put `npm run test:unit` on its right and open `docker compose up` in another tab. Assign each step a folder. Review all commands before choosing **Run**.
+
+![Review two launch steps and their folders](docs/images/plans-en.png)
+
+A plan starts up to eight independent commands in new sessions. Each runs with `/bin/zsh -c` and inherits the shell environment. Steps launch without waiting for earlier tasks to become ready. Use only trusted commands and projects. Restoring a layout never runs a plan.
+
+In **History** (⌘⇧F), use the pin icon to name a command for just this workspace. Find it under **Workspace** or by name in **⌘⇧P**. With the yatt prompt, selecting a pin inserts the command into an empty prompt for review. Stars still work across workspaces.
+
 ### Files, Git and system information
 
+- **Smart links.** ⌘-click a location such as `src/app.ts(18,4)`, `main.swift:9:3` or `File "app.py", line 7`. Links such as `localhost:3000/api`, `www.example.org` and HTTP(S) URLs open in the browser after confirmation.
 - **Files.** Click the folder in the status bar or press ⌘⇧O. Space previews a file with Quick Look. ⌘-click a printed path such as `README.md:4` to open that line in a supported editor or the built-in preview.
 - **Git.** Click the branch to inspect staged and unstaged changes, local branches, commits and stashes. Switching branches requires confirmation. Ahead and behind counts use local tracking data. Run `git fetch` in your shell to refresh them. Projects with external Git filters may need the command line.
 - **yattfetch.** Use `yattfetch` for a summary, `--mini` for one line or `--full` for system and terminal versions. Redirecting output produces plain text. Automatic display in new tabs is optional.
@@ -134,6 +151,7 @@ Select a worktree to return to its workspace. To remove a linked checkout, close
 | ⌘T / ⌘⇧T | Open a tab / reopen a closed tab |
 | ⌘D / ⌘⇧D | Split side by side / top and bottom |
 | ⌘⌥R / ⌘⌥O | Project scripts / recent projects |
+| ⌘⌥J / ⌘⌥L | Project processes / launch plans |
 | ⌘Return | Zoom or restore a pane |
 | ⌘[ / ⌘] | Focus the previous / next pane |
 | ⌘B / ⌘⇧M | Toggle the sidebar / move selected tabs |
@@ -150,7 +168,7 @@ Choose **English** or **Русский** in **Settings → Interface → Languag
 
 yatt uses the system zsh, a native PTY and a local WebKit view. Only the optional CLI setup can edit your zsh startup file. The app has no telemetry.
 
-Settings, layouts, templates and favorites live in `~/Library/Application Support/Tiny Terminal/layout.json`. **Favorites are stored in plain text.** Keep passwords and tokens out of them. History searches up to 500 completed blocks per open pane within the available scrollback. zsh manages its own history separately.
+Settings, layouts, templates, favorites, pins and launch plans live in `~/Library/Application Support/Tiny Terminal/layout.json`. **Favorites, pins and launch plans are stored in plain text.** Keep passwords and tokens out of them. History searches up to 500 completed blocks per open pane within the available scrollback. zsh manages its own history separately.
 
 Quitting ends terminal processes. Reopening restores the layout and directories with fresh shells. Scrollback is session-only and previous commands are never replayed.
 

@@ -94,7 +94,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
   }()
   var launcherPort: CFMessagePort?
   // A launch ticket is consumed exactly once, never serialized into a layout.
-  private var pendingScript: (ticket: String, directory: String, command: String)?
+  let launches = LaunchTickets()
   var launchQueue = [Obj]()
   var active = [String: Session](), layout = Obj()
   private var updateApproval: (until: TimeInterval, jobs: Set<pid_t>)?
@@ -231,6 +231,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
       exit(7)
     }
     ready = false
+    launches.clear()
     reloading = true
     for session in active.values { session.acknowledged(1024 * 1024) }
     view.loadFileURL(uiPath, allowingReadAccessTo: resources)
@@ -344,6 +345,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     add(shell, tr("Открыть папку во вкладке…"), "o", "open")
     add(shell, tr("Недавние проекты…"), "o", "recentProjects", [.command, .option])
     add(shell, tr("Скрипты проекта…"), "r", "scripts", [.command, .option])
+    add(shell, tr("Процессы проекта…"), "j", "jobs", [.command, .option])
+    add(shell, tr("Сценарии запуска…"), "l", "plans", [.command, .option])
+    add(shell, tr("Команды пространства…"), "", "pins")
     add(shell, tr("Локальные порты"), "", "ports")
     add(shell, tr("Файлы и папки…"), "o", "browse", [.command, .shift])
     add(shell, tr("Шаблоны вкладок…"), "", "templates")
@@ -514,8 +518,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
                 let index = rows.firstIndex(of: selected) else {
             self.respond(token, ["error": tr("Скрипт изменился. Открой список заново.")]); return
           }
-          let ticket = UUID().uuidString
-          self.pendingScript = (ticket, catalog.root, catalog.tasks[index].command)
+          let ticket = self.launches.issue(catalog.root, catalog.tasks[index].command)
           self.respond(token, ["ticket": ticket, "root": catalog.root])
         } else {
           self.respond(token, ["root": catalog.root, "tasks": rows, "files": catalog.files])
@@ -535,11 +538,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     let cwd = directory(source?.cwd ?? obj["cwd"] as? String ?? "")
     var projectCommand = ""
     if let ticket = obj["ticket"] as? String {
-      guard let task = pendingScript, task.ticket == ticket, task.directory == cwd else {
+      guard let task = launches.consume(ticket, in: cwd) else {
         send("exit", ["id": id, "error": tr("Не удалось запустить скрипт.")]); return
       }
-      pendingScript = nil
-      projectCommand = task.command
+      projectCommand = task
     }
     guard
       let s = Session(
@@ -622,6 +624,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     case "save": if let dict = o["value"] as? Obj { scheduleSave(dict) }
     case "check": s?.check(forceBranch: o["refresh"] as? Bool == true)
     case "float": setFloating(normalFrame == nil)
+    case "jobs":
+      if let token = o["token"] as? String { jobsRequest(o, token:token) }
+    case "launchPlan":
+      if let token = o["token"] as? String { preparePlan(o, token:token) }
     case "project": projectRequest(o, session: s)
     case "file": fileRequest(o,base:s?.cwd ?? home.path)
     case "worktree":

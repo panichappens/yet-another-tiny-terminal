@@ -53,12 +53,8 @@ function linksAt(v,y){
    }
  }
  const links=[];
- for(const m of source.matchAll(/(?:^|[\s([{=])(?:"([^"\n]+)"|'([^'\n]+)'|((?:\\ |[^\s"'<>()[\]{};,])+))/gu)){
-   const raw=m[1]||m[2]||m[3],token=raw.replace(/[:.,]+$/,'');
-   const path=pathInfo(token.replaceAll('\\ ',' '));
-   if(!path||!path.text||path.text.includes('://')||/^[a-z]+:\/\//i.test(raw))continue;
-   if(!/(?:\/|\.[\p{L}\d_+-]+$)/u.test(path.text)&&!path.line&&!/^(?:Makefile|Dockerfile|README|LICENSE)$/.test(path.text))continue;
-   const offset=m.index+m[0].indexOf(raw),from=cells[offset],to=cells[offset+token.length-1];
+ for(const path of outputLinks(source)){
+   const {token}=path,from=cells[path.at],to=cells[path.end-1];
    if(!from||!to||from.y>y||to.y<y)continue;
    const base=v.blocks.directoryAt(start);
    const link={range:{start:from,end:to},text:token,decorations:{underline:false,pointerCursor:false},
@@ -67,9 +63,7 @@ function linksAt(v,y){
      activate(event){
        if(!event.metaKey)return;
        event.preventDefault();event.stopPropagation();
-       if(/^(?:localhost|127\.0\.0\.1):[1-9]\d{0,4}$/i.test(token)&&path.line<=65535){
-         openLink(event,'http://'+token);return
-       }
+       if(path.url){openLink(event,path.url);return}
        openLocal(path.text,{base,line:path.line,column:path.column})
      }};
    links.push(link)

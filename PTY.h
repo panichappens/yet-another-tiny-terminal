@@ -8,3 +8,5 @@ int tt_directory(pid_t pid, char *out, int length);
 int tt_shortcut(void (*action)(void));
 void tt_unbind(void);
 uint64_t tt_process_identity(pid_t pid, pid_t *parent);
+int tt_children(pid_t shell, pid_t *children, int capacity);
+int tt_job(pid_t shell, pid_t child, char *name, int size);

@@ -14,6 +14,8 @@ function initExtras(){
  rememberSpace(space());
  model.prefs.hiddenStatus=Array.isArray(model.prefs.hiddenStatus)?model.prefs.hiddenStatus.filter(k=>Object.hasOwn(statusItems,k)):[];
  for(const s of model.spaces){
+   s.pins=(Array.isArray(s.pins)?s.pins:[]).filter(f=>f&&safeLine(f.cmd)&&safeLine(f.name)).slice(0,200);
+   s.plans=(Array.isArray(s.plans)?s.plans:[]).filter(validPlan).slice(0,30);
    for(const [key,[,options]] of Object.entries(overrideItems))
      if(s.overrides&&!options.some(([id])=>s.overrides[key]===id))delete s.overrides[key]
  }

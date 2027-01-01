@@ -10,7 +10,7 @@ private struct Listener {
   let process, address, cwd, pane: String
 
   var json: Obj {
-    ["pid":Int(pid),"started":String(started),"port":port,"process":process,
+    ["pid":Int(pid),"group":Int(getpgid(pid)),"started":String(started),"port":port,"process":process,
      "address":address,"cwd":cwd,"pane":pane,"since":Double(started)/1e6]
   }
 

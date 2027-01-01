@@ -9,6 +9,7 @@ const uid=()=>crypto.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.repl
  const n=crypto.getRandomValues(new Uint8Array(1))[0]&15;return (c==='x'?n:n&3|8).toString(16);
 });
 const symbols={
+ pulse:'M2 12h5l3-9 4 18 3-9h5',
  play:'M6 4l13 8-13 8z',
  shrink:'M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5',
  ports:'M8 3v5m8-5v5M5 8h14v4a7 7 0 0 1-14 0ZM12 19v3',
@@ -290,7 +291,7 @@ function createView(n,t){
  labelZoom(t,node);
  const term=new Terminal({...termSettings(),allowTransparency:true,allowProposedApi:true,macOptionIsMeta:false,macOptionClickForcesSelection:true,scrollOnUserInput:true,convertEol:false,linkHandler:{activate:openLink},logLevel:'off',rightClickSelectsWord:true});
  const fitter=new FitAddon.FitAddon(),search=new SearchAddon.SearchAddon();
- term.loadAddon(fitter);term.loadAddon(search);term.loadAddon(new WebLinksAddon.WebLinksAddon(openLink));term.loadAddon(new Unicode11Addon.Unicode11Addon());term.unicode.activeVersion='11';
+ term.loadAddon(fitter);term.loadAddon(search);term.loadAddon(new Unicode11Addon.Unicode11Addon());term.unicode.activeVersion='11';
  enableFetchMark(term);
  const v={node,host,path,term,fit:fitter,search,n,t,started:false,exited:false,branch:'',pid:0,notice:false};
  terminals.set(n.id,v);
@@ -736,6 +737,7 @@ function removeSpace(s){
  if(s.id==='general')return;
  const form=modal(tr('Удалить «{0}»?',s.name),'trash');
  form.append(el('p','',s.tabs.length?tr('Все вкладки перейдут в «Общие». Процессы продолжат работать.'):tr('Папка на диске сохранится.')));
+ if(s.pins?.length||s.plans?.length)form.append(el('p','help',tr('Закреплённые команды и сценарии этого пространства будут удалены.')));
  actions(form,tr('Удалить'),()=>{
     const general=model.spaces[0],on=space()===s,chosen=activeTab(s);
     general.tabs.push(...s.tabs);sortPinned(general);model.spaces=model.spaces.filter(o=>o!==s);
@@ -815,6 +817,9 @@ function action(name){
  case 'palette':commandPalette();break;
  case 'history':historyPanel();break;
  case 'favorites':historyPanel(true);break;
+ case 'pins':historyPanel('pins');break;
+ case 'plans':plansPanel();break;
+ case 'jobs':jobsPanel();break;
  case 'ports':portPanel();break;
  case 'templates':templatePanel();break;
  case 'previousSpace':{const last=recentSpaces()[1];if(last)activate(last);else switcher();break}
@@ -875,6 +880,8 @@ function setup(){
    [tr('Палитра команд…'),'search',commandPalette,'⌘⇧P'],
    [tr('История команд…'),'clock',()=>historyPanel(),'⌘⇧F'],
    ...(activeView()?[[tr('Скрипты проекта…'),'play',projectScripts,'⌘⌥R']]:[]),
+   [tr('Процессы проекта…'),'pulse',jobsPanel,'⌘⌥J'],
+   [tr('Сценарии запуска…'),'bolt',()=>plansPanel(),'⌘⌥L'],
    [tr('Недавние проекты…'),'clock',recentProjects,'⌘⌥O'],
    [tr('Шаблоны вкладок…'),'split',templatePanel],
    [$('#unfloat').hidden?tr('Плавающее окно'):tr('Вернуть размер окна'),'expand',()=>action('float'),'⌘⌥↩'],

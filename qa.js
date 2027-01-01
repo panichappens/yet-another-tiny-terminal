@@ -376,10 +376,10 @@
    search('git');await until(()=>$$('.history-item').length>=4,'command search');await capture('history');
    search('Build_420');await until(()=>$('.history-output mark')?.textContent==='Build_420','match in output');
    check($$('.history-item').length===1,'output-only match');
-   search('');$('.history-filters button:nth-of-type(3)').click();
+   search('');$('.history-errors').click();
    await until(()=>$('.history-list').textContent.includes('git switch release'),'error filter');
    check(!$('.history-list').textContent.includes('git status -sb'),'successful command excluded');
-   $('.history-filters button:nth-of-type(3)').click();
+   $('.history-errors').click();
    const clock=$('#history-time');clock.value='1000';clock.onchange();
    await until(()=>$('.history-list').textContent.includes('sleep 1.05'),'duration filter');
    check(!$('.history-list').textContent.includes('git status -sb'),'duration removes fast commands');
@@ -564,6 +564,57 @@
    check(splitView.git.count===2,'main edits survived');
    qa('PASS Finder services, worktree create, layout, CLI workspace, jump, clean removal and ignored file guard');
  }
+ async function verifyProjectTools(root,simple){
+   const owner=space(),before=owner.tabs.length;
+   const badPlan=await nativeQuery('launchPlan',{steps:[{cwd:root,cmd:'echo ok'},{cwd:root+'/missing',cmd:'echo no'}]});
+   check(badPlan.error&&!badPlan.items,'validate whole plan before issuing tickets');
+   check((await nativeQuery('launchPlan',{steps:[{cwd:root,cmd:'echo unsafe\nsecond'}]})).error,'multiline rejected');
+   action('plans');
+   const set=(node,value)=>{node.value=value;node.dispatchEvent(new Event('input'))};
+   set($('.plan-name'),'Studio');
+   set($('.step-line'),'npm run dev');
+   $('.add-step').click();
+   set($$('.step-line')[1],'npm run build');
+   await capture('edit-plans');
+   $('.save-plan').click();
+   check(owner.plans.length===1&&owner.tabs.length===before&&$$('.plan-preview-row').length===2,'plan preview only');
+   await capture('plans-en');
+   $('.plan-edit').click();check($$('.step-line').length===2,'edit plan');
+   $('.save-plan').click();$('.plan-run').click();
+   await until(()=>owner.tabs.length===before+1&&leaves(activeTab().root).length===2,'launch in new split');
+   const tab=activeTab(),[a,b]=leaves(tab.root).map(n=>terminals.get(n.id));
+   await until(()=>a.running&&output(a).includes('LOCAL_DEV')&&simple(b)&&output(b).includes('READY_42'),'both launch steps ran');
+   check(!JSON.stringify(model).includes('ticket')&&!JSON.stringify(tab).includes('npm run dev'),'no replay ticket');
+   const live=await nativeQuery('jobs',{panes:[a.n.id]});
+   const job=live.items?.find(r=>r.pane===a.n.id);
+   check(job?.pid&&job.group&&job.birth,'owned job '+JSON.stringify(live));
+   check(!(await nativeQuery('jobs',{panes:[b.n.id]})).items.some(r=>r.pane===a.n.id),'workspace filter');
+   check((await nativeQuery('jobs',{...job,birth:'0',stop:true})).error,'reject stale job');
+   check((await nativeQuery('jobs',{...job,stop:true})).cancelled,'QA skips signals');
+   action('jobs');await until(()=>$('.job-stop')&&$('.task-row.finished .job-restart'),'live task and completed command');
+   const endpoint=output(a).match(/LOCAL_DEV (\d+)/)[1];
+   await until(()=>$('.job-state')?.textContent===':'+endpoint,'owned task shows listening port');
+   await capture('jobs-en');
+   $$('.task-row.finished').find(row=>row.textContent.includes('npm run build')).querySelector('.job-restart').click();
+   check($('.step-line').value==='npm run build','restart review');
+   $('.restart-job').click();
+   await until(()=>activeTab()!==tab&&simple(activeView())&&output(activeView()).includes('READY_42'),'fresh restart with preserved logs');
+   check(output(b).includes('READY_42'),'original output remains');
+   action('history');await until(()=>$('.history-item')&&$('.save-pin'),'pin history');
+   $('.save-pin').click();$('.history-detail input').value='Ready';$('.history-detail .primary').click();
+   check(owner.pins.length===1&&!model.favorites.length,'pin separate from global favorites');
+   $('.history-pins').click();check($('.history-item').textContent.includes('Ready'),'pins tab');
+   dismiss();
+   const clone={id:uid(),dir:root,name:'Other',color:1,icon:'code',active:'',tabs:[]};
+   model.spaces.push(clone);activate(clone);
+   check(!paletteEntries().some(e=>e.name==='Ready'||e.name==='Studio'&&e.mark==='bolt'),'pins and plans isolated');
+   activate(owner,tab);setLanguage('ru');render();await changeSystem('dark');
+   action('jobs');await until(()=>$('.job-stop'),'jobs in Russian');await capture('jobs-ru');dismiss();
+   action('plans');await capture('plans-ru');
+   $('.plan-remove').click();$('.plan-delete').click();
+   check(!owner.plans.length&&a.running,'delete plan keeps process');
+   action('pins');$('.history-detail button.danger').click();check(!owner.pins.length,'unpin');dismiss()
+ }
  async function verifyProjects(original,simple){
    const root=home+'/Studio';
    hideWelcome();
@@ -617,7 +668,8 @@
    check(space().tabs.length===3,'reuse matching pane');
    action('recentProjects');$('.forget-project').click();check(model.recentProjects.length===1,'forget project');
    $('.clear-recents').click();check(!model.recentProjects.length,'clear recent list');dismiss();
-   qa('PASS project scripts, tab/split, no replay, recent folders, nested zoom and doctor',{exit:0})
+   await verifyProjectTools(root,simple);
+   qa('PASS scripts, pane zoom, doctor, launch plans, jobs and workspace pins',{exit:0})
  }
  async function run(){
    await until(()=>ready&&activeView()?.pid,'boot');

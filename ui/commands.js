@@ -33,6 +33,11 @@ function paletteEntries(){
  if(closedTabs.length)command(tr('Вернуть закрытую вкладку'),'restore','⌘⇧T','restore','restore reopen восстановить');
  command(tr('История команд'),'clock','⌘⇧F','history','поиск по выводу history');
  command(tr('Избранные команды'),'star','','favorites','избранное favorites');
+ command(tr('Процессы проекта'),'pulse','⌘⌥J','jobs','jobs processes running процессы задачи');
+ command(tr('Сценарии запуска'),'bolt','⌘⌥L','plans','launch plans workflows сценарии');
+ command(tr('Команды пространства'),'pin',spaceLabel(s),'pins','pinned project favorites закреплённые');
+ for(const item of s.pins||[])add(tr('Команды пространства'),item.name,'pin',spaceLabel(s),()=>insertSaved(item.cmd),'pin '+item.cmd);
+ for(const plan of s.plans||[])add(tr('Сценарии запуска'),plan.name,'bolt',spaceLabel(s),()=>plansPanel(plan),'launch plan');
  command(tr('Локальные порты'),'ports','','ports','local ports localhost tcp сервер');
  if(v)command(tr('Скрипты проекта'),'play','⌘⌥R','scripts','project scripts tasks run npm pnpm yarn bun make just запустить задачи');
  command(tr('Недавние проекты'),'clock','⌘⌥O','recentProjects','recent projects folders папки');

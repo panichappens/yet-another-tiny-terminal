@@ -82,7 +82,8 @@ function markDiagnostic(v){
  if(!v.running||b.type!=='normal')return;
  // Inspect only the just-completed line, including during long-running builds.
  const line=b.getLine(b.baseY+b.cursorY-1);
- if(line&&!line.isWrapped&&diagnostic.test(line.translateToString(true,0,180))){
+ const value=line&&!line.isWrapped&&line.translateToString(true,0,300);
+ if(value&&(diagnostic.test(value)||/(?:\(\d+,\s*\d+\)|:\d+(?::\d+)?):\s*(?:fatal )?error\b/i.test(value))){
    highlight(v,term.registerMarker(-1),'diagnostic')
  }
 }
@@ -101,8 +102,11 @@ function watchActivity(v){
    if(data==='prompt'){v.blocks.markPrompt();return true}
    if(data==='start'){
      stopActivity(v);
-     v.running={time:performance.now()};
+     v.running={time:performance.now(),cwd:v.n.cwd};
      v.blocks.begin();
+     if(plannedCommands.has(v.n)){
+       v.running.cmd=plannedCommands.get(v.n);plannedCommands.delete(v.n)
+     }
      if(activeView()===v)updatePortBadge(v);
      v.activityDelay=setTimeout(()=>{
        v.indicating=true;paintActivity(v.t);
@@ -113,7 +117,7 @@ function watchActivity(v){
    const end=/^end;(\d{1,3});(\d{1,14})$/.exec(data);
    if(!end||!v.running)return true;
    const wasBusy=v.indicating;
-   v.lastResult={code:Number(end[1]),ms:Number(end[2])};
+   v.lastResult={code:Number(end[1]),ms:Number(end[2]),at:Date.now(),cmd:v.running.cmd,cwd:v.running.cwd};
    v.blocks.finish(v.lastResult);stopActivity(v);
    if(wasBusy)paintActivity(v.t);
    if(activeView()===v){
