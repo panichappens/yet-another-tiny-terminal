@@ -87,6 +87,35 @@ class LandingPage(unittest.TestCase):
                         self.assertEqual(len(item[lang]), 2)
                         self.assertTrue(all(item[lang]))
 
+    def test_roadmap_follows_published_version(self):
+        for version, expected in (("1.4.0", ["1.5.0", "1.6.0", "1.7.0", "2.0.0"]),
+                                  ("1.5.0", ["1.6.0", "1.7.0", "2.0.0"]),
+                                  ("2.0.0", [])):
+            with self.subTest(version=version):
+                page = build.render(io.StringIO(SAMPLE.replace("5.6.7", version)))
+                self.assertIn('href="#roadmap"', page)
+                self.assertIn('id="roadmap"', page)
+                self.assertIn('/blob/main/ROADMAP.md"', page)
+                track, panels = build.roadmap(version)
+                self.assertEqual(re.findall(r'data-milestone="([^"]+)"', track), expected)
+                self.assertEqual(re.findall(r'data-plan="([^"]+)"', panels), expected)
+                self.assertEqual(track.count('aria-pressed="true"'), int(bool(expected)))
+                self.assertEqual(panels.count('aria-hidden="false"'), int(bool(expected)))
+                for tag in expected:
+                    self.assertIn(f'aria-controls="plan-{tag}"', track)
+                    self.assertIn(f'id="plan-{tag}"', panels)
+                    self.assertIn(f'data-sketch="{tag}"', page)
+                    self.assertNotIn(f'/releases/download/v{tag}/', page)
+
+    def test_roadmap_translation_and_labels(self):
+        track, panels = build.roadmap("1.4.0")
+        for value in ("Next", "Следующая", "Research", "Исследование"):
+            self.assertIn(value, track)
+        for value in ("Commands and output", "Команды и вывод", "Port forwarding", "Проброс портов"):
+            self.assertIn(value, panels)
+        self.assertEqual(panels.count('<li>'), 18)
+        self.assertEqual(panels.count('lang="en"'), panels.count('lang="ru"'))
+
     def test_invalid_feed(self):
         for old, new in [("local.frappe", "other"), ("14.2", "invalid"),
                          ("Русский", "absent"), ("arm64", "intel"),

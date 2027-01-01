@@ -38,7 +38,7 @@ def exact_path(path):
         current /= part
     return current.exists()
 
-for doc in ("README.md", "README-RU.md", "CONTRIBUTING.md", "CHANGELOG.md", "DESIGN.md"):
+for doc in ("README.md", "README-RU.md", "ROADMAP.md", "ROADMAP-RU.md", "CONTRIBUTING.md", "CHANGELOG.md", "DESIGN.md"):
     assert exact_path(doc), doc
     body = Path(doc).read_text()
     for url in re.findall(r"\]\(([^)]+)\)", body) + re.findall(r'(?:src|href)="([^"]+)"', body):

@@ -31,6 +31,8 @@ Before tagging, run `bash test.sh`, `python3 scripts/update-test/run.py` and `ba
 
 The [website](https://panichappens.github.io/yet-another-tiny-terminal/) uses the public Sparkle feed for the current version, macOS minimum, download URL and release notes. The release history also includes the three previous bilingual entries from [CHANGELOG.md](CHANGELOG.md). Add optional bilingual titles, keyboard shortcuts and command examples to [site/highlights.json](site/highlights.json). Without a matching entry the site displays the plain release notes.
 
+The [roadmap](ROADMAP.md) and its [Russian translation](ROADMAP-RU.md) supply the timeline at `#roadmap`. Give each future version a status table row, a `## 1.5.0 · Title` heading and list entries starting with `**Feature name.**`. Keep the versions and the number of items in sync. Add a matching `data-sketch` preview to `site/page.html` and update the roadmap fixtures in `site/test_build.py`. The build filters out versions already shipped according to the public feed.
+
 The demo handles a small list of commands in the browser. It never connects to a shell.
 
 ```sh

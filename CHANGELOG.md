@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
+### Website
+
+- Explore upcoming versions on the [interactive roadmap](https://panichappens.github.io/yet-another-tiny-terminal/#roadmap) or read the [full plan](ROADMAP.md).
+- На сайте появились [планы развития](https://panichappens.github.io/yet-another-tiny-terminal/#roadmap) с макетами для каждой версии. В [дорожной карте](ROADMAP-RU.md) описаны функции и сценарии проверки.
+
 ## [1.4.0] - 2027-01-01
 
 ### English
