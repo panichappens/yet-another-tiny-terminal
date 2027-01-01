@@ -1,5 +1,6 @@
 'use strict';
 const settingsCatalog={
+ cli:['Команда yatt','cli install path finder установить'],
  language:['Язык','language English русский английский интерфейс interface'],
  floatShortcut:['Плавающее окно по ⌥ Пробел','float окно spotlight'],
  status:['Строка состояния','status bar папка размер git shell панель'],
@@ -32,12 +33,14 @@ function paletteEntries(){
  if(closedTabs.length)command(tr('Вернуть закрытую вкладку'),'restore','⌘⇧T','restore','restore reopen восстановить');
  command(tr('История команд'),'clock','⌘⇧F','history','поиск по выводу history');
  command(tr('Избранные команды'),'star','','favorites','избранное favorites');
+ command(tr('Локальные порты'),'ports','','ports','local ports localhost tcp сервер');
  command(tr('Шаблоны вкладок'),'split','','templates','template layout раскладка');
  command(tr('Недавние пространства'),'box','⌘⌥P','switch','проекты recent');
  command($('#unfloat').hidden?tr('Плавающее окно'):tr('Вернуть размер окна'),'expand','⌘⌥↩','float','float spotlight окно');
  if(v)command(tr('Файлы и папки'),'folder','⌘⇧O','browse','files путь quick look');
  command(tr('Новое пространство'),'folder','⌘⇧N','space','проект project workspace');
  command(tr('Открыть папку во вкладке'),'folder','⌘O','open','open');
+ if(v?.branch)command('Git Worktrees','branch',v.branch,()=>{gitPanel(v);if(gitDialog)gitDialog.tab='worktrees'},'рабочие папки git workspace ветки');
  if(v?.branch)command(tr('Изменения и ветки Git'),'branch',v.branch,'git','branches switch status переключить ветку');
  if(t){
    command(t.pinned?tr('Открепить вкладку'):tr('Закрепить вкладку'),'pin','','pin','pin unpin');

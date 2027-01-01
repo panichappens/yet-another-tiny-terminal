@@ -1,5 +1,5 @@
 'use strict';
-const statusItems={cwd:'Папка',branch:'Ветка Git',elapsed:'Длительность команды',badge:'Пространство',shell:'Оболочка',grid:'Размер терминала'};
+const statusItems={cwd:'Папка',branch:'Ветка Git',ports:'Локальные порты',elapsed:'Длительность команды',badge:'Пространство',shell:'Оболочка',grid:'Размер терминала'};
 const overrideItems={
  blockStyle:['Блоки команд',[['line','Линия'],['section','Секция']]],
  fetchMode:['yattfetch',[['off','Выкл.'],['mini','Мини'],['normal','Обычный'],['full','Полный']]],
@@ -106,11 +106,14 @@ function templatePanel(){
    if(!title||!s.tabs.length){name.focus();return}
    if(model.templates.some(x=>x.name===title)){notice(tr('Это название уже занято'));return}
    if(model.templates.length>=50){notice(tr('В списке уже 50 шаблонов'));return}
-   const node=(n,t)=>n.axis?{axis:n.axis,ratio:n.ratio,a:node(n.a,t),b:node(n.b,t)}:{cwd:n.cwd,active:n.id===t.active};
-   const tabs=s.tabs.map(t=>({name:t.name,pinned:!!t.pinned,active:t===activeTab(),root:node(t.root,t)}));
+   const tabs=snapshotTabs(s);
    model.templates.unshift({name:title,dir:s.dir,tabs});save();name.value='';draw()
  };
  draw();name.focus()
+}
+function snapshotTabs(s){
+ const node=(n,t)=>n.axis?{axis:n.axis,ratio:n.ratio,a:node(n.a,t),b:node(n.b,t)}:{cwd:n.cwd,active:n.id===t.active};
+ return s.tabs.map(t=>({name:t.name,pinned:!!t.pinned,active:t===activeTab(s),root:node(t.root,t)}))
 }
 function applyTemplate(s,tpl){
  function build(t){

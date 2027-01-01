@@ -41,11 +41,12 @@ int tt_start(const char *dir, const char *tools, const char *testhome, int compa
   env[n++]=compact?"TINY_USER_PROMPT=0":"TINY_USER_PROMPT=1";
   env[n++]="TINY_TERMINAL_MARK=2"; // Horizon icons and meters
   if(!getenv("LANG"))env[n++]="LANG=en_US.UTF-8";
-  char *path=NULL,*home=NULL,*zdot=NULL,*original=NULL,*pwd=NULL;
+  char *qaHost=NULL,*path=NULL,*home=NULL,*zdot=NULL,*original=NULL,*pwd=NULL;
   asprintf(&path,"PATH=%s:%s",tools,getenv("PATH")?getenv("PATH"):"/usr/bin:/bin:/usr/sbin:/sbin");
   asprintf(&pwd,"PWD=%s",dir);
   env[n++]=path;env[n++]=pwd;
   if(test){
+    asprintf(&qaHost,"YATT_TEST_HOST=%d",getpid());env[n++]=qaHost;
     asprintf(&home,"HOME=%s",testhome);
     env[n++]=home;env[n++]="HISTFILE=/dev/null";
   }
@@ -69,7 +70,7 @@ int tt_start(const char *dir, const char *tools, const char *testhome, int compa
     write(2,msg,sizeof(msg)-1);_exit(127);
   }
   int err=errno;
-  free(path);free(home);free(zdot);free(original);free(pwd);free(env);
+  free(qaHost);free(path);free(home);free(zdot);free(original);free(pwd);free(env);
   if(pid>0){
     fcntl(*fd,F_SETFD,FD_CLOEXEC);
     fcntl(*fd,F_SETFL,fcntl(*fd,F_GETFL)|O_NONBLOCK);
@@ -121,4 +122,13 @@ int tt_shortcut(void (*action)(void)){
   if(InstallEventHandler(GetApplicationEventTarget(),hot,1,&spec,NULL,&handler)!=noErr)return 0;
   if(RegisterEventHotKey(kVK_Space,optionKey,id,GetApplicationEventTarget(),0,&key)!=noErr){tt_unbind();return 0;}
   return 1;
+}
+
+// A listener can disappear and its PID can be reused while a panel is open.
+uint64_t tt_process_identity(pid_t pid,pid_t *parent){
+  struct proc_bsdinfo info={0};
+  if(pid<=1||proc_pidinfo(pid,PROC_PIDTBSDINFO,0,&info,sizeof(info))!=sizeof(info)
+     ||info.pbi_uid!=getuid()||info.pbi_ruid!=getuid()||info.pbi_status==SZOMB)return 0;
+  *parent=(pid_t)info.pbi_ppid;
+  return info.pbi_start_tvsec*1000000ULL+info.pbi_start_tvusec;
 }

@@ -32,6 +32,8 @@ test "$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")" 
 test ! -e "$app/Contents/Resources/qa.js"
 framework="$app/Contents/Frameworks/Sparkle.framework"
 resources="$app/Contents/Resources"
+test -x "$resources/bin/yatt"
+for lang in en ru; do plutil -lint "$resources/$lang.lproj/ServicesMenu.strings"; done
 cmp LICENSE "$resources/LICENSE.txt"
 test -s "$resources/vendor/Sparkle-LICENSE.txt"
 for notice in vendor/*-LICENSE.txt; do
@@ -59,6 +61,7 @@ for tool in yatt yattfetch; do
   '
 done
 if [[ "$(uname -m)" == arm64 ]]; then
+  test "$("$resources/bin/yatt" --version)" = "yatt $version"
   env -u TERM_PROGRAM -u TERM_PROGRAM_VERSION "$app/Contents/MacOS/yattfetch" --full | grep -F "yatt $version"
 else
   echo "Cross-compiled for Apple silicon. Skipping native yattfetch execution."

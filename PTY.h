@@ -7,3 +7,4 @@ int tt_has_jobs(pid_t pid);
 int tt_directory(pid_t pid, char *out, int length);
 int tt_shortcut(void (*action)(void));
 void tt_unbind(void);
+uint64_t tt_process_identity(pid_t pid, pid_t *parent);

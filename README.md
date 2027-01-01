@@ -77,6 +77,37 @@ Save a layout in **… → Tab Templates**. Applying it adds fresh tabs alongsid
 - **Git.** Click the branch to inspect staged and unstaged changes, local branches, commits and stashes. Switching branches requires confirmation. Ahead and behind counts use local tracking data. Run `git fetch` in your shell to refresh them. Projects with external Git filters may need the command line.
 - **yattfetch.** Use `yattfetch` for a summary, `--mini` for one line or `--full` for system and terminal versions. Redirecting output produces plain text. Automatic display in new tabs is optional.
 
+### CLI and Finder
+
+Inside yatt, try these commands in a project folder. Finder also offers **Open in yatt** and **Create yatt Workspace** under **Services** for a selected folder. The latter opens a form before saving anything.
+
+```sh
+yatt .                     # Reuse a matching workspace or pane
+yatt --tab ~/Downloads     # Always create a tab
+yatt --split .             # Add a pane on the right
+yatt --workspace Backend   # Switch by name
+yatt --float               # Show the floating window
+yatt --ports               # List local TCP listeners
+yatt --version
+yatt --help
+```
+
+For other terminals, the Homebrew cask links the command. With a DMG, choose **Settings → Behavior → yatt command → Install** and ensure `~/.local/bin` is on your PATH. This adds a symlink without changing shell configuration or replacing existing files. Use `yatt -- ./-project` for names starting with a dash.
+
+### Local Ports
+
+Click the plug in the status bar or search for **Local Ports** in ⌘⇧P. Opening the panel or clicking refresh lists your listening TCP ports on this Mac. The count in the status bar is a recent snapshot. Filter by port, folder, process or PID. Expand a row to see the address, PID, uptime and available working directory. Copy an address, open a local web server or jump to its pane. ⌘-click a printed `localhost:3000` to open it.
+
+When a failed command reports a recognized port conflict, click the port number in the command block to filter the list. Only processes traced to a live yatt shell can be stopped. After you confirm, yatt checks the listener again and requests a graceful stop. Other processes are read-only.
+
+### Git Worktrees
+
+Click the branch in the status bar and choose **Worktrees → New worktree…**. Select an unused local branch, or name a new branch and choose its base. Review the proposed folder outside the repository. You can copy the layout of project tabs into fresh shells without replaying commands.
+
+Select a worktree to return to its workspace. To remove a linked checkout, close its tabs, switch to another checkout and confirm the exact path in **Worktrees**. The branch stays in Git. yatt blocks removal for a locked, detached or primary checkout and when changes, untracked or ignored files are present.
+
+![Git Worktrees and a separate workspace for a feature branch](docs/images/worktrees.png)
+
 ## Shortcuts
 
 | Shortcut | Action |

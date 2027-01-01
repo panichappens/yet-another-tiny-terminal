@@ -43,7 +43,7 @@ function scheduleGit(v){
 }
 // Full file, branch and revision lists are only needed while the menu is open.
 function releaseGitLists(g){
- if(g){delete g.files;delete g.branches;delete g.commits;delete g.stashes}
+ if(g){delete g.files;delete g.branches;delete g.commits;delete g.stashes;delete g.worktrees}
 }
 function receiveGit(v,d){
  if(v.gitPending!==d.token)return;
@@ -97,7 +97,7 @@ function drawGit(panel){
  else{
    if(panel.error)box.append(el('div','git-note danger',panel.error));
    if(g.files){
-     for(const [id,title] of [['changes',tr('Изменения · ')+g.count],['branches',tr('Ветки')],['commits',tr('Коммиты')],['stashes','Stash']]){
+     for(const [id,title] of [['changes',tr('Изменения · ')+g.count],['branches',tr('Ветки')],['commits',tr('Коммиты')],['stashes','Stash'],['worktrees','Worktrees']]){
        if(id==='branches'&&!g.branches)continue;
        const item=button(title,()=>{panel.tab=id;panel.confirm=null;panel.error=null;drawGit(panel)});
        item.setAttribute('aria-pressed',String(panel.tab===id));tabs.append(item)
@@ -116,6 +116,8 @@ function drawGit(panel){
          list.append(row)
        }
        if(g.files.length<g.count)list.append(el('div','git-note',tr('Показаны первые {0} файлов',g.files.length)))
+     }else if(panel.tab==='worktrees'){
+       drawWorktrees(list,panel,g)
      }else if(panel.tab==='commits'||panel.tab==='stashes'){
        const stash=panel.tab==='stashes',records=(stash?g.stashes:g.commits)||[];
        if(!records.length)list.append(el('div','git-note',stash?tr('Список stash пуст'):tr('Пока нет коммитов')));

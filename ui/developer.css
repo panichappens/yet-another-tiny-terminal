@@ -1,0 +1,44 @@
+#ports{flex:none;gap:4px}
+#ports span:empty,.port-note:empty{display:none}
+#dialog.port-panel{width:min(490px,94vw);display:flex;flex-direction:column;gap:10px}
+#dialog.port-panel h2{margin-bottom:2px}
+#dialog.port-panel h2 button .icon{width:15px;height:15px;color:var(--muted)}
+.port-note{font-size:12px;color:var(--muted)}
+.port-list{max-height:min(350px,50vh);overflow-y:auto;scrollbar-width:thin}
+.port-row,.port-detail{display:flex;align-items:center;gap:5px}
+.port-row{padding:3px 4px;border-radius:8px}
+.port-row:hover,.port-row:has([aria-expanded=true]){background:var(--hover)}
+.port-row button:not(.port-detail),.port-info button{color:var(--muted);min-width:28px;min-height:27px}
+.port-row svg.icon,.port-info svg.icon{width:14px;height:14px}
+.port-detail{min-width:0;flex:1;justify-content:flex-start;gap:10px}
+.port-detail span{font-size:13px;font-weight:510}
+.port-detail small{color:var(--muted);margin-left:auto;max-width:45%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.port-detail svg{color:var(--faint)}
+.port-number{font:500 12.5px var(--mono);color:var(--accent);width:45px;text-align:left;flex:none}
+.port-info{margin:2px 3px 6px;padding:10px 12px;border-radius:9px;background:var(--well);color:var(--muted);display:grid;gap:6px;overflow-wrap:anywhere;-webkit-user-select:text}
+.port-info b{font:12px var(--mono)}
+.port-info small{font-size:12px}
+.port-info button{justify-self:end;font-size:12px;color:var(--danger)}
+.cb-info .cb-port{pointer-events:auto;font:500 11px var(--mono);color:var(--danger);min-height:0;height:var(--cb-row);gap:4px;padding:0 5px}
+.command-block .cb-info.tight:has(.cb-port:not([hidden])) .cb-time{display:none}
+.install-cli{background:var(--well);font-size:12px;padding:0 10px}
+
+#menu.git-pop{width:min(466px,94vw)}
+#menu .git-tabs button:last-child:nth-child(5){flex:1.28}
+#menu .wt-add{color:var(--accent);font-weight:500;min-height:32px}
+#menu .wt-add svg{color:inherit}
+.wt-row,.wt-inherit{display:flex;align-items:center;gap:8px}
+.wt-inherit{justify-content:space-between;font-size:13px;margin:17px 0 8px}
+#menu .wt-row .git-record{flex:1}
+#menu .wt-row .git-record:disabled{opacity:.78}
+#menu .wt-row .wt-remove{width:26px;min-width:26px;justify-content:center}
+#menu .wt-row .wt-remove:hover svg{color:var(--danger)}
+.wt-tag{font-size:11px;color:var(--muted);padding:0 6px}
+.wt-error{font-size:12px;overflow-wrap:anywhere;white-space:pre-wrap;max-height:80px;overflow:auto}
+#dialog.wt-form .inline-actions select:first-child{width:42%;min-width:0;flex:none}
+.wt-form .inline-actions input,.wt-form .inline-actions select{min-width:0}
+.wt-form .selectfolder{display:flex;justify-content:space-between}
+.wt-form .selectfolder small{flex:none}
+#dialog.wt-form select{appearance:none;padding-right:25px;background:
+ linear-gradient(45deg,transparent 46%,var(--muted) 48% 66%,transparent 68%) right 14px top 54%/6px 6px no-repeat,
+ linear-gradient(135deg,transparent 46%,var(--muted) 48% 66%,transparent 68%) right 10px top 54%/6px 6px no-repeat,var(--well)}

@@ -42,7 +42,8 @@ private func git(_ path: String, _ args: [String], switching: Bool = false, noIn
   process.waitUntilExit()
   guard process.terminationStatus == 0 || (noIndex && process.terminationStatus == 1) else {
     let details = String(decoding: data.prefix(520), as: UTF8.self)
-    throw GitFailure(switching ? tr("Git не переключил ветку. ") + details : tr("Не удалось прочитать состояние Git."))
+    let error = args.first == "worktree" ? tr("Git не изменил рабочую папку. ") : tr("Git не переключил ветку. ")
+    throw GitFailure(switching ? error + details : tr("Не удалось прочитать состояние Git."))
   }
   return data
 }
@@ -133,6 +134,7 @@ func readGit(_ path: String, panel: Bool, target: String, root: String, branch: 
       }
       if panel {
         result["branches"] = try localBranches(repo.root)
+        result["worktrees"] = try? worktreeList(repo.root)
         result["commits"] = log
         result["stashes"] = revisions(repo.root,stash:true,limit:80)
       }
@@ -211,4 +213,98 @@ func gitDetail(_ dir:String,root:String,kind:String,key:String) -> Obj {
     return ["sections":sections]
   } catch let err as GitFailure { return ["error":err.message] }
   catch { return ["error":tr("Не удалось получить изменения.")] }
+}
+
+// NUL framing keeps unusual paths intact. Git lists the main checkout first.
+private func worktreeList(_ root: String) throws -> [Obj] {
+  let bytes = try git(root, ["worktree","list","--porcelain","-z"])
+  var rows = [Obj](), row = Obj()
+  for raw in bytes.split(separator:0,omittingEmptySubsequences:false) {
+    if raw.isEmpty {
+      if row["path"] != nil { rows.append(row) }
+      row = [:]
+      continue
+    }
+    guard let field = String(bytes:raw,encoding:.utf8) else {
+      throw GitFailure(tr("Git не смог прочитать путь рабочей папки."))
+    }
+    if field.hasPrefix("worktree ") {
+      row["path"] = String(field.dropFirst(9))
+      row["main"] = rows.isEmpty
+    } else if field.hasPrefix("branch refs/heads/") {
+      row["name"] = String(field.dropFirst(18))
+    } else if field.hasPrefix("HEAD ") { row["head"] = String(field.dropFirst(5)) }
+    else if field == "locked" || field.hasPrefix("locked ") { row["locked"] = true }
+    else if field == "prunable" || field.hasPrefix("prunable ") || field == "bare" { row["missing"] = true }
+  }
+  return rows
+}
+
+func worktreeAction(_ dir: String, request o: Obj, live: [String]) -> Obj {
+  let stale = tr("Список рабочих папок изменился. Открой Git снова.")
+  guard let repo = gitRepository(at:dir), let root = o["root"] as? String,
+        root == repo.root, repo.name == o["branch"] as? String,
+        let path = o["path"] as? String, path.hasPrefix("/"), !path.utf8.contains(0),
+        let kind = o["kind"] as? String else { return ["error":stale] }
+  do {
+    try checkConfig(root)
+    let rows = try worktreeList(root)
+    let url = URL(fileURLWithPath:path,isDirectory:true).standardizedFileURL
+    if qa && !url.resolvingSymlinksInPath().path.hasPrefix(home.path+"/") {
+      throw GitFailure(stale)
+    }
+    if kind == "add" {
+      let parent = url.deletingLastPathComponent().resolvingSymlinksInPath()
+      let target = parent.appendingPathComponent(url.lastPathComponent).path
+      var info = stat()
+      guard target == path, path != "/", !url.lastPathComponent.hasPrefix("."),
+            fm.isWritableFile(atPath:parent.path), lstat(path,&info) != 0, errno == ENOENT,
+            gitRepository(at:parent.path) == nil,
+            !rows.contains(where:{ $0["path"] as? String == path }) else {
+        throw GitFailure(tr("Выбери новую папку за пределами репозитория."))
+      }
+      let branches = try localBranches(root)
+      let create = o["create"] as? Bool == true
+      guard let name = o["name"] as? String, !name.isEmpty, !name.hasPrefix("-"),
+            !name.utf8.contains(0), name != "HEAD", name.utf8.count <= 512,
+            !rows.contains(where:{ $0["name"] as? String == name }),
+            (try? git(root, ["check-ref-format","refs/heads/"+name])) != nil else {
+        throw GitFailure(tr("Проверь название ветки. Возможно, она уже открыта."))
+      }
+      var args = ["worktree","add","--quiet"]
+      if create {
+        guard !branches.contains(name), let base = o["base"] as? String, branches.contains(base) else {
+          throw GitFailure(tr("Выбери существующую базовую ветку и новое имя."))
+        }
+        args += ["-b",name,"--",path,"refs/heads/"+base]
+      } else {
+        guard branches.contains(name) else { throw GitFailure(stale) }
+        args += ["--",path,name]
+      }
+      _ = try git(root,args,switching:true)
+      return ["path":path,"name":name]
+    }
+    guard let row = rows.first(where:{ $0["path"] as? String == path }),
+          row["missing"] == nil, url.resolvingSymlinksInPath().path == path,
+          gitRepository(at:path)?.root == path,
+          row["head"] as? String == o["head"] as? String,
+          row["name"] as? String == o["name"] as? String else { throw GitFailure(stale) }
+    if kind == "open" { return row }
+    guard kind == "remove", row["main"] as? Bool == false, row["locked"] == nil,
+          row["name"] != nil, root != path, path != "/", path != home.path,
+          try git(root,["rev-parse","--path-format=absolute","--git-common-dir"]) ==
+            git(path,["rev-parse","--path-format=absolute","--git-common-dir"]) else {
+      throw GitFailure(stale)
+    }
+    if live.contains(where:{ $0 == path || $0.hasPrefix(path+"/") }) {
+      throw GitFailure(tr("Сначала закрой вкладки этой рабочей папки."))
+    }
+    try checkConfig(path)
+    // Git's default clean check can exclude ignored files such as .env.
+    let dirty = try git(path,["status","--porcelain=v1","-z","--untracked-files=all","--ignored=matching","--ignore-submodules=none"])
+    guard dirty.isEmpty else { throw GitFailure(tr("В папке есть изменения, новые или игнорируемые файлы. Удаление отменено.")) }
+    _ = try git(root,["worktree","remove","--",path],switching:true)
+    return ["removed":path]
+  } catch let failure as GitFailure { return ["error":failure.message] }
+  catch { return ["error":stale] }
 }

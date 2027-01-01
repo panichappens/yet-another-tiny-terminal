@@ -15,12 +15,16 @@ mkdir -p "$app/Contents/Frameworks"
 ditto --arch arm64 "$scratch/upstream/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
 mkdir -p "$app/Contents/MacOS" "$resources"/{ui,vendor,bin,shell}
 cp "$scratch/upstream/LICENSE" "$resources/vendor/Sparkle-LICENSE.txt"
+for lang in en ru; do
+  mkdir -p "$resources/$lang.lproj"
+  cp "$lang.lproj/ServicesMenu.strings" "$resources/$lang.lproj/"
+done
 cp Info.plist "$app/Contents/"
 cp AppIcon.icns "$resources/"
 cp LICENSE "$resources/LICENSE.txt"
 cp ui/*.css ui/*.js ui/index.html ui/en.json FrostMark.svg "$resources/ui/"
 cp vendor/*.js vendor/*.css vendor/*-LICENSE.txt "$resources/vendor/"
-cp bin/tinyfetch bin/yattfetch "$resources/bin/"
+cp bin/yatt bin/tinyfetch bin/yattfetch "$resources/bin/"
 chmod +x "$resources/bin/"*
 cp shell/.zshenv shell/.zprofile shell/.zshrc "$resources/shell/"
 target="arm64-apple-macosx$minimum"
@@ -29,7 +33,7 @@ clang -target "$target" -O2 -Wall "-DYATT_VERSION=\"$version\"" -c PTY.c -o "$sc
 swiftc "${swift_flags[@]}" -framework IOKit Fetch.swift -o "$app/Contents/MacOS/yattfetch"
 swiftc "${swift_flags[@]}" -import-objc-header PTY.h -framework Quartz -framework WebKit \
   -F "$app/Contents/Frameworks" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
-  -framework Carbon -framework UserNotifications main.swift Session.swift Files.swift Git.swift Updates.swift \
+  -framework Carbon -framework UserNotifications main.swift Session.swift Files.swift Git.swift Updates.swift Launcher.swift Ports.swift \
   "$scratch/PTY.o" -o "$app/Contents/MacOS/yatt"
 for executable in yattfetch yatt; do
   [[ "$(lipo -archs "$app/Contents/MacOS/$executable")" == arm64 ]] || {

@@ -91,12 +91,12 @@
 .pref-slider input::-webkit-slider-thumb{
  appearance:none;width:15px;height:15px;border-radius:50%;background:#fbfbfd;border:1px solid #2224;box-shadow:0 1px 3px #0003
 }
-#dialog.preferences .pref-switch{
+#dialog:is(.preferences,.wt-form) .pref-switch{
  flex:none;display:block;position:relative;appearance:none;width:33px;height:20px;margin:0;border-radius:20px;
  cursor:pointer;background:var(--hair);box-shadow:inset 0 0 0 1px var(--hair);transition:background .14s
 }
 .pref-row:has(.pref-switch){cursor:pointer}
-#dialog.preferences .pref-switch:checked{background:var(--accent)}
+#dialog:is(.preferences,.wt-form) .pref-switch:checked{background:var(--accent)}
 .pref-switch:before{
  content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;
  box-shadow:0 1px 3px #0003,0 0 0 .5px #0001;transition:transform .16s ease-out,background .16s

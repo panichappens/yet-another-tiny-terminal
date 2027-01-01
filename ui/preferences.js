@@ -161,12 +161,15 @@ function preferences(key,originalLook){
  toggle(behavior,'shortcut',tr('Быстрый вызов'),tr('⌥ Пробел показывает или скрывает окно, пока приложение запущено.'));
  toggle(behavior,'notify',tr('Завершение команд'),tr('Уведомлять, если команда заняла 15 секунд или дольше и ты работаешь в другом приложении.'));
  toggle(behavior,'autoUpdates',tr('Проверять обновления'),tr('Раз в сутки через GitHub. Установка при выходе с твоего согласия.'));
+ const cli=button(tr('Установить'),()=>post('installCLI'),'terminal','install-cli');
+ cli.dataset.setting='cli';
+ row(behavior,tr('Команда yatt'),cli,tr('Создать ссылку ~/.local/bin/yatt для других терминалов. В yatt команда уже доступна.'));
  segments('language',tr('Язык'),[['en','English'],['ru','Русский']],controls);
  interfaceOptions(controls,toggle);
  const foot=el('div','prefs-foot'),done=button(tr('Готово'),dismiss,'','primary');
  foot.append(undo,el('div','spacer'),done);form.append(foot);
  form.onsubmit=e=>{e.preventDefault();dismiss()};
- const index=['language','floatShortcut','status'].includes(key)?2:['shellTheme','fetchMode','shortcut','notify','autoUpdates'].includes(key)?1:0;
+ const index=['language','floatShortcut','status'].includes(key)?2:['shellTheme','fetchMode','shortcut','notify','autoUpdates','cli'].includes(key)?1:0;
  activatePage(index,false);paintSettingsSample();syncUndo();
  const inputs=Array.from(pages[index].querySelectorAll('[data-setting]'));
  const requested=inputs.find(n=>n.dataset.setting===key&&(n.type!=='radio'||n.checked));

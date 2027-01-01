@@ -44,6 +44,7 @@ function duration(ms){
 }
 let elapsedTimer=null;
 function showElapsed(v){
+ updatePortBadge(v);
  const node=$('#elapsed'),live=v?.indicating,result=v?.lastResult;
  const tick=live&&!document.hidden&&!node.classList.contains('status-off');
  if(tick&&!elapsedTimer)elapsedTimer=setInterval(()=>showElapsed(activeView()),250);
@@ -95,6 +96,7 @@ function watchActivity(v){
      stopActivity(v);
      v.running={time:performance.now()};
      v.blocks.begin();
+     if(activeView()===v)updatePortBadge(v);
      v.activityDelay=setTimeout(()=>{
        v.indicating=true;paintActivity(v.t);
        if(activeView()===v)showElapsed(v);

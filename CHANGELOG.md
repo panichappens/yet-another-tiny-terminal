@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
+- Open a folder from Finder or with `yatt .`. Target tabs, splits and workspaces with the CLI.
+- Inspect local TCP ports, follow conflicts to a pane and stop a verified yatt child after confirmation.
+- Create and reopen Git worktrees as workspaces, with optional layout reuse and guarded removal.
+
 - Install yatt on Apple silicon with `brew install --cask panichappens/tap/yatt` from the [Homebrew tap](https://github.com/panichappens/homebrew-tap).
 - yatt is now available under the [MIT License](LICENSE). New builds include a copy in `yatt.app/Contents/Resources/LICENSE.txt`.
 - Try the [yatt demo](https://panichappens.github.io/yet-another-tiny-terminal/) in English or Russian before downloading the app. Commands run in a simulated terminal in your browser.

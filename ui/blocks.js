@@ -63,6 +63,7 @@ function commandBlocks(v){
  function clearScreen(){
    const keep=atPrompt();
    clear();term.clear();
+   if(v.lastResult?.port){v.lastResult.port=0;if(activeView()===v)updatePortBadge(v)}
    if(keep)markPrompt(true)
  }
  function begin(){
@@ -88,6 +89,8 @@ function commandBlocks(v){
    // Ignore repeated or backwards boundary sequences in a rewritten screen.
    const prev=last();
    if(prev&&prev.end.line>g.start.line){drop(g);return}
+   if(code)g.port=conflictingPort(read(Math.max(g.out.line,g.end.line-24),g.end.line));
+   if(v.lastResult)v.lastResult.port=g.port||0;
    g.code=code;g.ms=ms;g.at=Date.now();g.folded=false;blocks.add(g);
    for(const m of [g.start,g.out,g.end])m.onDispose(()=>{if(blocks.has(g))drop(g)});
    if(blocks.size>500)drop(blocks.values().next().value);
@@ -177,6 +180,10 @@ function commandBlocks(v){
    status.append(icon(g.code?'x':'check'));
    if(g.code)status.append(String(g.code));
    status.title=tr('Код завершения ')+g.code;
+   if(g.port){
+     const link=control(box,tr('Открыть порт {0}',g.port),'ports',()=>portPanel(g.port),'cb-port');
+     link.append(String(g.port));info.append(link)
+   }
    info.append(tools,status,el('span','cb-time',duration(g.ms)));
    const summary=el('span','cb-summary');
    head.append(summary,info);
@@ -229,8 +236,9 @@ function commandBlocks(v){
      }
      const used=g.used;
      const free=w-used*cw;
-     info.classList.toggle('compact',free<(g.code?178:154));
-     info.classList.toggle('tight',free<86);
+     info.classList.toggle('compact',free<(g.port?245:g.code?178:154));
+     info.classList.toggle('tight',free<(g.port?156:86));
+     if(g.port)info.firstChild.hidden=free<110;
      info.hidden=free<42;
      summary.hidden=!g.folded||free<235;
      if(!summary.hidden){
