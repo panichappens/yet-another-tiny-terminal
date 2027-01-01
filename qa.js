@@ -38,6 +38,26 @@
    const tab=$('.tab.active').getBoundingClientRect();
    await new Promise(r=>{qaCapture=r;qa(text,{capture:true,tabY:tab.top+tab.height/2})})
  }
+ async function verifyCursorFocus(v){
+   const cursor=()=>v.host.querySelector('.xterm-cursor');
+   const active=()=>cursor()?.classList.contains('xterm-cursor-'+model.prefs.cursor);
+   // The QA window never becomes key. Simulate window activation for xterm
+   // while exercising actual textarea focus, blur and rendered cursor classes.
+   document.hasFocus=()=>true;
+   try{
+     v.term.blur();
+     v.term.focus();
+     await until(active,'active cursor shape');
+     v.term.blur();
+     await until(()=>cursor()&&!active(),'cursor hidden on blur');
+     check(!cursor().matches('.xterm-cursor-outline,.xterm-cursor-block,.xterm-cursor-bar,.xterm-cursor-underline,.xterm-cursor-blink'),'no inactive cursor or blinking');
+     v.term.focus();
+     await until(()=>active()&&cursor().classList.contains('xterm-cursor-blink')===model.prefs.blink,'cursor restored on focus');
+   }finally{
+     delete document.hasFocus;
+     v.term.refresh(0,v.term.rows-1)
+   }
+ }
  async function verifyWelcome(original,simple){
    const first=activeTab(),pid=original.pid,history=output(original).trimEnd();
    $('#more').click();
@@ -728,8 +748,11 @@
    check(!model.rail&&space().name==='Общие'&&space().tabs.length===1,'first launch');
    check(model.prefs.mode==='system','default to System');
    await changeSystem('light');
+   await verifyCursorFocus(v);
    await capture('initial');
    await changeSystem('dark');
+   await verifyCursorFocus(v);
+   qa('PASS cursor hides on blur and returns on focus in Light and Dark');
    await capture('initial-dark');
    await changeSystem('light');
    check(welcomeView===v&&!$('#welcome').inert&&$$('#welcome [data-action]').length===3,'first-run welcome');

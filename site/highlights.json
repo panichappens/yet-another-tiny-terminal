@@ -21,6 +21,11 @@
         "icon": "zoom",
         "en": ["Smart links", "Command-click a Python, TypeScript or Swift error to jump to the source line. Local server links keep the full path."],
         "ru": ["Умные ссылки", "Нажми ⌘ и щёлкни по ошибке Python, TypeScript или Swift, чтобы перейти к строке в файле. У ссылок на локальный сервер сохраняется полный путь."]
+      },
+      {
+        "icon": "panes",
+        "en": ["Cursor focus", "The cursor disappears when a pane loses focus and returns with your chosen shape when focus returns."],
+        "ru": ["Курсор в активной панели", "В неактивной панели курсор скрывается. Когда фокус возвращается, курсор снова принимает выбранную форму."]
       }
     ]
   },
