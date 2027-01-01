@@ -1,5 +1,8 @@
 import contextlib
 import io
+import json
+from html import escape
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -44,6 +47,45 @@ class LandingPage(unittest.TestCase):
                 for lang in ("ru", "en"):
                     for mode in ("light", "dark"):
                         self.assertTrue((output / f"images/{name}-{lang}-{mode}.png").is_file())
+
+    def test_release_history(self):
+        notes = next(notes for tag, _, notes in build.history() if tag == "1.3.0")
+        description = "\n\nРусский\n".join("\n".join("• " + line for line in group) for group in notes)
+        feed = SAMPLE.replace("5.6.7", "1.3.0").replace(
+            "<item>", "<item><pubDate>Fri, 01 Jan 2027 16:24:23 GMT</pubDate>")
+        feed = re.sub(r"<description>.*?</description>", f"<description>{escape(description)}</description>",
+                      feed, flags=re.DOTALL)
+        page = build.render(io.StringIO(feed))
+        self.assertEqual(re.findall(r'data-release="([^"]+)"', page), ["1.3.0", "1.2.1", "1.2.0", "1.1.0"])
+        self.assertIn('datetime="2027-01-01"', page)
+        self.assertIn('<kbd>⌘⌥R</kbd>', page)
+        self.assertIn('<code>yatt doctor</code>', page)
+        self.assertIn('/releases/tag/v1.2.0"', page)
+        self.assertNotIn('/releases/download/v1.2.0', page)
+        self.assertEqual(page.count('data-i="latest"'), 1)
+        self.assertNotIn("Installation and project news", page)
+
+    def test_feed_precedes_editorial_copy_and_future_releases(self):
+        # A release branch may have been merged before the tag has been published.
+        page = build.render(io.StringIO(SAMPLE.replace("5.6.7", "1.2.0")))
+        self.assertEqual(re.findall(r'data-release="([^"]+)"', page), ["1.2.0", "1.1.0"])
+        self.assertIn('class="yt-bullets"><li>Check &lt;status&gt;</li>', page)
+        self.assertIn("Открыть &amp; проверить", page)
+        self.assertNotIn("yatt --ports", page)
+        self.assertNotIn("yatt doctor</code>", page)
+
+    def test_highlight_translations_and_icons(self):
+        summaries = json.loads((build.BASE / "highlights.json").read_text(encoding="utf-8"))
+        template = (build.BASE / "page.html").read_text(encoding="utf-8")
+        for version, release in summaries.items():
+            with self.subTest(version=version):
+                self.assertEqual(len(release["title"]), 2)
+                self.assertTrue(release["items"])
+                for item in release["items"]:
+                    self.assertIn(f'id="change-{item["icon"]}"', template)
+                    for lang in ("en", "ru"):
+                        self.assertEqual(len(item[lang]), 2)
+                        self.assertTrue(all(item[lang]))
 
     def test_invalid_feed(self):
         for old, new in [("local.frappe", "other"), ("14.2", "invalid"),

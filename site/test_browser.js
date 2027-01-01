@@ -25,6 +25,36 @@
     const ratio = (Math.max(a,b)+.05) / (Math.min(a,b)+.05);
     requireCondition(ratio >= 4.5, selector+' contrast '+ratio.toFixed(2));
   }
+  function checkReleases(lang) {
+    const buttons = Array.from(page.querySelectorAll('[data-release]'));
+    const panels = Array.from(page.querySelectorAll('[data-notes]'));
+    const height = get('#release').offsetHeight;
+    const installer = get('.yt-get').href;
+    const positions = () => buttons.map(b => [b.offsetTop, b.offsetLeft, b.offsetWidth, b.offsetHeight]).join();
+    const layout = positions();
+    requireCondition(buttons[0].dataset.release === page.dataset.version, 'Wrong current release');
+    requireCondition(buttons.length === panels.length && buttons.length <= 4, 'Release count');
+    for (const button of buttons) {
+      button.click();
+      const tag = button.dataset.release;
+      const panel = document.getElementById(button.getAttribute('aria-controls'));
+      requireCondition(button.getAttribute('aria-pressed') === 'true' && panel.dataset.notes === tag, tag);
+      requireCondition(panels.every(p => (getComputedStyle(p).visibility === 'visible') === (p === panel)), 'Release visibility');
+      requireCondition(panel.querySelector('a').href.endsWith('/releases/tag/v'+tag), 'Release link');
+      requireCondition(get('.yt-get').href === installer, 'Release changed installer');
+      requireCondition(get('#release').offsetHeight === height && positions() === layout, 'Release layout shift');
+      requireCondition(panel.scrollWidth <= panel.clientWidth+2, 'Release overflow');
+      for (const el of panel.querySelectorAll('[lang]')) {
+        requireCondition((getComputedStyle(el).display !== 'none') === (el.lang === lang), 'Release language');
+      }
+      for (const icon of panel.querySelectorAll('svg')) {
+        if (icon.clientWidth) requireCondition(getComputedStyle(icon).visibility === 'visible' && icon.getBBox().width > 0, 'Release icon');
+      }
+    }
+    const last = buttons[buttons.length-1];
+    last.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowRight', cancelable:true}));
+    requireCondition(buttons[0].getAttribute('aria-pressed') === 'true', 'Release keyboard navigation');
+  }
   try {
     for (const mode of ['light','dark']) {
       if (page.dataset.mode !== mode) click('[data-theme]');
@@ -43,10 +73,11 @@
         click('[data-choice="brew"]');
         requireCondition(!get('[data-panel="brew"]').hidden && get('[data-panel="disk"]').hidden, 'Homebrew');
         requireCondition(page.lang === lang && document.documentElement.lang === lang, 'Language switch');
-        for (const selector of ['.yt-intro','h1','.yt-play','.yt-top','.yt-picks','.yt-compat','.yt-brew']) {
+        for (const selector of ['.yt-intro','h1','.yt-play','.yt-top','.yt-picks','.yt-compat','.yt-brew','.yt-versions','#release']) {
           const el = get(selector);
           requireCondition(el.scrollWidth <= el.clientWidth+2, selector+' overflow');
         }
+        checkReleases(lang);
         click('[data-choice="disk"]');
         requireCondition(get('[data-panel="brew"]').hidden && !get('[data-panel="disk"]').hidden, 'DMG');
         const rect = () => {

@@ -26,7 +26,7 @@ function yattLanding(root, options = {}) {
     panes: ["Panes", "Панели"],
     panesText: ["Keep the server log next to your tests. Press ⌘Enter to zoom a pane, then press again to restore it.", "Смотри логи сервера рядом с тестами. По ⌘Enter можно развернуть панель и вернуть её обратно."],
     gitText: ["Click the branch in the status bar to review changes, switch branches and browse commits.", "Нажми на ветку в строке состояния, чтобы посмотреть изменения, перейти к коммиту или сменить ветку."],
-    notes: ['Release notes ↗','Описание релиза ↗'], all: ['All releases ↗','Все версии ↗'],
+    latest: ['Latest','Последняя'], notes: ['Release on GitHub ↗','Релиз на GitHub ↗'], all: ['All releases ↗','Все версии ↗'],
     copy: ['Copy', 'Копировать'], copied: ['Copied', 'Готово'], manual: ['Press ⌘C', 'Нажми ⌘C'],
     steps: ['Download the disk image and checksum. Follow the guide to verify the file, then drag yatt to Applications.',
             'Скачай образ и проверь контрольную сумму по инструкции. Открой DMG и перетащи yatt в «Программы».'],
@@ -223,22 +223,30 @@ function yattLanding(root, options = {}) {
     // Never stack two translucent screenshots, even for one frame.
     frame.replaceChildren(next);
   }
-  function stepFeature(index, focus) {
-    const button = choices[(index+choices.length)%choices.length];
-    if (focus) button.focus({preventScroll:true});
+  function bindChoices(buttons, select) {
+    buttons.forEach((button, index) => {
+      button.onclick = () => select(button);
+      button.onkeydown = e => {
+        const to = {ArrowLeft:index-1, ArrowUp:index-1, ArrowRight:index+1, ArrowDown:index+1, Home:0, End:buttons.length-1};
+        if (!Object.hasOwn(to, e.key)) return;
+        e.preventDefault();
+        const next = buttons[(to[e.key] + buttons.length) % buttons.length];
+        next.focus({preventScroll:true});
+        select(next);
+      };
+    });
+  }
+  bindChoices(choices, button => {
     if (state.feature === button.dataset.show) return;
     state.feature = button.dataset.show;
     selectFeature();
-  }
-  choices.forEach((button,index)=>{
-    button.onclick=()=>stepFeature(index,false);
-    button.onkeydown=e=>{
-      const to = {ArrowLeft:index-1, ArrowUp:index-1, ArrowRight:index+1, ArrowDown:index+1, Home:0, End:choices.length-1};
-      if (!Object.hasOwn(to,e.key)) return;
-      e.preventDefault();
-      stepFeature(to[e.key],true);
-    };
   });
+  const releases = all('[data-release]');
+  function selectRelease(button) {
+    releases.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    all('[data-notes]').forEach(p => p.setAttribute('aria-hidden', String(p.dataset.notes !== button.dataset.release)));
+  }
+  bindChoices(releases, selectRelease);
 
   const command = find('.yt-brew code');
   const copyButton = find('.yt-brew button');
@@ -268,6 +276,10 @@ function yattLanding(root, options = {}) {
   root.addEventListener('keydown',e=>{if(e.key==='Escape') dropdown(false);});
   all('[data-view]').forEach(btn=>btn.onclick=()=>{
     const view = btn.dataset.view;
+    if (view === 'release') {
+      selectRelease(releases[0]);
+      releases[0].focus({preventScroll:true});
+    }
     const destination=view==='home'?root:find('[data-section='+view+']');
     destination.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
     dropdown(false);
@@ -278,6 +290,8 @@ function yattLanding(root, options = {}) {
     document.documentElement.dataset.mode=state.mode;
     root.dataset.mode=state.mode;
     const ru=state.lang==='ru';
+    const dateFormat = new Intl.DateTimeFormat(ru ? 'ru-RU' : 'en-US', {dateStyle:'long', timeZone:'UTC'});
+    all('.yt-release time').forEach(t => t.textContent = dateFormat.format(new Date(t.dateTime)));
     const other=ru?'English':'Русский';
     all('[data-i]').forEach(el=>el.textContent=text(el.dataset.i));
     find('[data-lang]').textContent=ru?'EN':'RU';

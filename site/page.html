@@ -142,10 +142,30 @@
         <div class="yt-picks"><span data-i="try">Try</span><button>yattfetch</button><button>git status</button><button>yatt doctor</button><button>help</button></div>
       </div>
     </section>
-    <section class="yt-section yt-release" data-section="release">
+    <section class="yt-section yt-release" id="release" data-section="release" aria-labelledby="release-title">
+      <svg width="0" height="0" aria-hidden="true" focusable="false" class="yt-symbols">
+        <defs>
+          <path id="change-play" d="M7 5a1 1 0 0 1 1.5-.85l11 7a1 1 0 0 1 0 1.7l-11 7A1 1 0 0 1 7 19Z"/>
+          <path id="change-recent" d="M3 5v5h5M3 10a9 9 0 1 1 2 8m7-11v5l3 2"/>
+          <path id="change-zoom" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>
+          <path id="change-pulse" d="M2 12h5l3-9 4 18 3-9h5"/>
+          <path id="change-update" d="M4 10a8.3 8.3 0 0 1 14-4l2 2m0-5v5h-5m5 6a8.3 8.3 0 0 1-14 4l-2-2m0 5v-5h5"/>
+          <path id="change-terminal" d="m4 6 6 6-6 6m8 0h8"/>
+          <path id="change-folder" d="M3 10h18M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+          <path id="change-settings" d="M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0m7 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/>
+          <path id="change-check" d="M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0m5 0 3 3 5-6"/>
+          <path id="change-port" d="M8 3v5m8-5v5m-4 9v4M5 8h14v2a7 7 0 1 1-14 0Z"/>
+          <path id="change-branch" d="M6 8v8c0-6 11-2 11-8M3.5 5.5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0m11 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0m-11 13a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/>
+          <path id="change-panes" d="M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm6 0v16"/>
+          <path id="change-download" d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>
+        </defs>
+      </svg>
       <div class="yt-note">
-        <div><h2><span data-i="changes">Changelog</span><br><span class="yt-version">yatt @@VERSION@@</span></h2><a href="@@REPO@@/releases/tag/v@@VERSION@@" target="_blank" rel="noopener noreferrer" data-i="notes">Release notes ↗</a></div>
-        <div class="yt-text"><ul lang="en">@@EN@@</ul><ul lang="ru">@@RU@@</ul></div>
+        <div>
+          <h2 id="release-title" data-i="changes">Changelog</h2>
+          <div class="yt-versions" role="group" aria-labelledby="release-title">@@VERSIONS@@</div>
+        </div>
+        <div class="yt-releases" aria-live="polite" aria-atomic="true">@@RELEASES@@</div>
       </div>
     </section>
     <section class="yt-section yt-install" data-section="install" id="install">

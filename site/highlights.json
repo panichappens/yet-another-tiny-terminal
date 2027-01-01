@@ -1,0 +1,107 @@
+{
+  "1.3.0": {
+    "title": ["Scripts and panes", "Скрипты и панели"],
+    "items": [
+      {
+        "icon": "play", "keys": "⌘⌥R",
+        "en": ["Project scripts", "Preview a task from package.json, Makefile or justfile and run it in a new tab or pane."],
+        "ru": ["Скрипты проекта", "Проверь команду из package.json, Makefile или justfile и запусти её в новой вкладке или панели."]
+      },
+      {
+        "icon": "recent", "keys": "⌘⌥O",
+        "en": ["Recent projects", "Reopen one of your last 12 folders or jump to its open pane."],
+        "ru": ["Недавние проекты", "Открой одну из 12 последних папок или вернись в уже открытую панель."]
+      },
+      {
+        "icon": "zoom", "keys": "⌘↵",
+        "en": ["Pane zoom", "Expand a pane to fill the tab. Press again to restore the layout."],
+        "ru": ["Панель на всю вкладку", "Разверни активную панель. Повторное нажатие вернёт остальные панели на место."]
+      },
+      {
+        "icon": "pulse", "command": "yatt doctor",
+        "en": ["Diagnostics", "Check the app, zsh and the yatt command without opening a new window."],
+        "ru": ["Диагностика", "Проверь установку, zsh и команду yatt без открытия нового окна."]
+      },
+      {
+        "icon": "update",
+        "en": ["Update and restart", "Restart after verification or install on quit. yatt asks before stopping active jobs."],
+        "ru": ["Перезапуск после обновления", "Перезапусти yatt после проверки или установи обновление при выходе. Перед остановкой активных процессов yatt спросит разрешение."]
+      }
+    ]
+  },
+  "1.2.1": {
+    "title": ["Command setup", "Настройка команды yatt"],
+    "items": [
+      {
+        "icon": "terminal", "command": "yatt .",
+        "en": ["One-click setup", "On first launch after a DMG install, enable the yatt command in other terminals."],
+        "ru": ["Настройка в один клик", "При первом запуске после установки из DMG включи команду yatt для других терминалов."]
+      },
+      {
+        "icon": "folder",
+        "en": ["Your zsh PATH", "Setup adds ~/.local/bin only if it’s missing from your PATH."],
+        "ru": ["Путь к команде", "yatt добавит папку ~/.local/bin в PATH для zsh, только если её там ещё нет."]
+      },
+      {
+        "icon": "settings",
+        "en": ["Set up later", "Skip the prompt and choose Settings → Behavior when you’re ready."],
+        "ru": ["Отложенная настройка", "Пропусти этот шаг и вернись к нему в разделе «Настройки → Поведение»."]
+      },
+      {
+        "icon": "check",
+        "en": ["Homebrew detection", "If Homebrew already provides the command, yatt skips the setup prompt."],
+        "ru": ["Проверка Homebrew", "Если команда уже доступна через Homebrew, yatt пропустит этот шаг."]
+      }
+    ]
+  },
+  "1.2.0": {
+    "title": ["Ports and Git worktrees", "Порты и Git Worktrees"],
+    "items": [
+      {
+        "icon": "folder", "command": "yatt .",
+        "en": ["Open a project", "Open a folder from Finder or the command line in a tab, pane or workspace."],
+        "ru": ["Открытие проекта", "Открой папку из Finder или командной строки во вкладке, панели или пространстве."]
+      },
+      {
+        "icon": "port", "command": "yatt --ports",
+        "en": ["Local ports", "See which process is using a port, jump to its pane or confirm that you want to stop it."],
+        "ru": ["Локальные порты", "Узнай, кто занял порт, перейди в нужную панель или подтверди остановку процесса."]
+      },
+      {
+        "icon": "branch",
+        "en": ["Git worktrees", "Open each branch in a separate workspace with its own working directory."],
+        "ru": ["Git Worktrees", "Для каждой ветки можно открыть отдельное пространство со своей рабочей папкой."]
+      },
+      {
+        "icon": "panes",
+        "en": ["Copy a layout", "Reuse a project’s tabs and panes without running its commands again."],
+        "ru": ["Копирование раскладки", "Перенеси вкладки и панели проекта в новое пространство без повторного запуска команд."]
+      }
+    ]
+  },
+  "1.1.0": {
+    "title": ["In-app updates", "Обновления из приложения"],
+    "items": [
+      {
+        "icon": "update",
+        "en": ["Check for updates", "Open the yatt menu to check for a new version and read the changes in your language."],
+        "ru": ["Проверка обновлений", "Открой меню yatt, чтобы проверить версию и прочитать список изменений на своём языке."]
+      },
+      {
+        "icon": "recent",
+        "en": ["Install on quit", "Keep working and let the update install the next time you close yatt."],
+        "ru": ["Установка при выходе", "Продолжай работу. Обновление установится, когда ты закроешь yatt."]
+      },
+      {
+        "icon": "settings",
+        "en": ["Daily checks", "Turn off daily GitHub checks in Settings → Behavior. Manual checks stay available."],
+        "ru": ["Ежедневные проверки", "Отключи их в разделе «Настройки → Поведение». Проверять обновления вручную по-прежнему можно."]
+      },
+      {
+        "icon": "download",
+        "en": ["Upgrading from 1.0.0", "Replace the app once using the DMG. Future updates will be available from the yatt menu."],
+        "ru": ["Переход с 1.0.0", "Один раз замени приложение вручную через DMG. Дальше обновляйся через меню yatt."]
+      }
+    ]
+  }
+}
