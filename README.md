@@ -1,0 +1,99 @@
+<p align="center"><img src="Frost.svg" width="92" height="92" alt="yatt"></p>
+<h1 align="center">yatt</h1>
+<p align="center"><strong>Yet Another Tiny Terminal</strong> · macOS 14.2+ · Apple silicon &amp; Intel</p>
+<p align="center">
+  <a href="https://github.com/panichappens/yet-another-tiny-terminal/actions/workflows/ci.yml"><img alt="Build and release" src="https://github.com/panichappens/yet-another-tiny-terminal/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+</p>
+
+**English** · [Русский](readme-ru.md) · [Download for macOS](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest) · [Changelog](CHANGELOG.md)
+
+yatt is a macOS terminal for people who start with a single zsh tab and end up running three projects. Group live tabs into workspaces, search the output of a command you ran earlier, and keep a small floating terminal nearby.
+
+![yatt in Dark mode showing the full yattfetch system summary](docs/images/overview.png)
+
+## Install
+
+1. Download the universal `.dmg` and its matching `.sha256` file from [Releases](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest). Choose the release asset with **universal** in its name.
+2. Verify the download in the folder containing both files. For version 1.0.0, run `shasum -a 256 -c yatt-1.0.0-universal.dmg.sha256`. Continue only if it reports `OK`.
+3. Open the image, drag **yatt** into **Applications**, eject the image and launch yatt.
+
+> [!IMPORTANT]
+> The app is ad hoc signed. It has no Developer ID signature or Apple notarization. macOS may block the first launch. A checksum checks the download against the published file. For more information, see [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445). You can also [build locally](#build-locally).
+
+## Try it in a minute
+
+Start typing to dismiss the welcome screen. Run these commands one at a time.
+
+```sh
+yattfetch --mini
+printf 'build-%d\n' 42
+sleep 2
+false
+```
+
+Open another tab with **⌘T**, press **⌘⇧F**, and search for `build-42`. The match comes from the output. Press Return to jump to the original tab and command. The **Errors** filter finds `false`, which deliberately exits with status 1. A minimum duration of one second finds `sleep 2`.
+
+![Command history showing matches in multiple panes and a preview of the selected output](docs/images/history-en.png)
+
+### Command blocks
+
+- Click the arrow beside a command to fold its output. Esc or typing brings the full transcript back.
+- Hover over a block to copy just its output. Choose **Line** or **Section** in **Settings → Appearance → Command blocks**.
+- Star a single-line command in History to name it and use it across workspaces. With the yatt prompt, Return inserts it into an empty command line. Review it and press Return again to run it.
+
+### Workspaces and panes
+
+Select tabs with ⌘ or ⇧, right-click and choose **Create Workspace from Selection**. The tabs keep their shells, working folders and running processes. Press **⌘⇧N** to start a new workspace from scratch.
+
+![Workspace editor with a live server icon preview and color choices](docs/images/workspace-en.png)
+
+Open a project folder with **⌘O** and split the tab with **⌘D**. Run a server in one pane and keep the other free for Git or tests. Drag the divider to resize both panes. Double-click it to make them equal.
+
+![Light mode with a Studio workspace and two live zsh panes](docs/images/panes-en.png)
+
+Save a layout in **… → Tab Templates**. Applying it adds fresh tabs alongside your current ones. Each workspace can override the prompt, command block style and startup summary.
+
+### Files, Git and system information
+
+- **Files.** Click the folder in the status bar or press ⌘⇧O. Space previews a file with Quick Look. ⌘-click a printed path such as `README.md:4` to open that line in a supported editor or the built-in preview.
+- **Git.** Click the branch to inspect staged and unstaged changes, local branches, commits and stashes. Switching branches requires confirmation. Ahead and behind counts use local tracking data. Run `git fetch` in your shell to refresh them. Projects with external Git filters may need the command line.
+- **yattfetch.** Use `yattfetch` for a summary, `--mini` for one line or `--full` for system and terminal versions. Redirecting output produces plain text. Automatic display in new tabs is optional.
+
+## Shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| ⌘⇧P | Search commands, tabs, workspaces and settings |
+| ⌘T / ⌘⇧T | Open a tab / reopen a closed tab |
+| ⌘D / ⌘⇧D | Split side by side / top and bottom |
+| ⌘[ / ⌘] | Focus the previous / next pane |
+| ⌘B / ⌘⇧M | Toggle the sidebar / move selected tabs |
+| ⌘⌥P / ⌘⌥← | Show recent workspaces / return to the previous one |
+| ⌘F / ⌘⇧F | Search the current pane / search workspace history |
+| ⌘↑ / ⌘↓ | Jump between command blocks |
+| ⌘⌥Return / ⌘⇧Return | Toggle floating mode / Zen mode |
+| ⌥Space | Show or hide yatt while it is running, if enabled |
+| ⌘, | Open Settings |
+
+Choose **English** or **Русский** in **Settings → Interface → Language**. Dark, Light and System appearance apply immediately. To use your own zsh prompt, enable **My zsh theme** under **Behavior** and open a new tab.
+
+## Sessions and privacy
+
+yatt uses the system zsh, a native PTY and a local WebKit view. It reads your zsh startup files and leaves them unchanged. The app has no telemetry.
+
+Settings, layouts, templates and favorites live in `~/Library/Application Support/Tiny Terminal/layout.json`. **Favorites are stored in plain text.** Keep passwords and tokens out of them. History searches up to 500 completed blocks per open pane within the available scrollback. zsh manages its own history separately.
+
+Quitting ends terminal processes. Reopening restores the layout and directories with fresh shells. Scrollback is session-only and previous commands are never replayed.
+
+## Build locally
+
+Use a Mac with Xcode Command Line Tools. The repository includes [xterm.js and its add-ons](vendor/) with their license files. Building requires no npm install.
+
+```sh
+git clone https://github.com/panichappens/yet-another-tiny-terminal.git
+cd yet-another-tiny-terminal
+bash build.sh
+open release.noindex/yatt.app
+```
+
+Run `bash scripts/check.sh` for static checks, `bash test.sh` for two isolated launches in a logged-in macOS desktop session, and `bash scripts/package.sh` for a universal disk image and checksum under `dist/`. See [Contributing](CONTRIBUTING.md) for tooling, branch names and release steps.
