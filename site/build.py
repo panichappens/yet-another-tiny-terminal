@@ -95,6 +95,44 @@ def release_browser(item, version, notes):
     return "".join(buttons), "".join(panels)
 
 
+def read_roadmap(path):
+    """The status table and bold list labels double as the public roadmap."""
+    text = path.read_text(encoding="utf-8")
+    statuses = dict(re.findall(r"^\| (\d+\.\d+\.\d+) \| ([^|]+?) \|", text, re.MULTILINE))
+    plans = {}
+    for section in re.split(r"^## ", text, flags=re.MULTILINE):
+        heading = re.match(r"(\d+\.\d+\.\d+) · (.+)\n", section)
+        if not heading:
+            continue
+        tag, title = heading.groups()
+        features = re.findall(r"^(?:-|\d+\.) \*\*(.+?)\.\*\*", section, re.MULTILINE)
+        if tag in plans or tag not in statuses or not features:
+            raise ValueError(f"Check roadmap entry {tag} in {path.name}")
+        plans[tag] = (title, statuses[tag], features)
+    return plans
+
+
+def roadmap(version):
+    en, ru = (read_roadmap(BASE.parent / name) for name in ("ROADMAP.md", "ROADMAP-RU.md"))
+    if en.keys() != ru.keys():
+        raise ValueError("Roadmap versions differ between languages")
+    steps, panels = [], []
+    for tag in sorted(en, key=version_key):
+        if version_key(tag) <= version_key(version):
+            continue
+        title, status, features = zip(en[tag], ru[tag])
+        if len(features[0]) != len(features[1]):
+            raise ValueError(f"Roadmap feature counts differ for {tag}")
+        first = not steps
+        steps.append(f'<button type="button" data-milestone="{tag}" aria-controls="plan-{tag}" '
+                     f'aria-pressed="{str(first).lower()}"><b>{tag}</b><small>{localized(status)}</small></button>')
+        rows = "".join(f"<li>{localized(pair)}</li>" for pair in zip(*features))
+        panels.append(f'<article id="plan-{tag}" data-plan="{tag}" aria-hidden="{str(not first).lower()}">'
+                      f'<small class="yt-plan-status">{localized(status)}</small>'
+                      f'<h3>{localized(title)}</h3><ul>{rows}</ul></article>')
+    return "".join(steps), "".join(panels)
+
+
 def render(feed):
     channel = ET.parse(feed).find("channel")
     if channel.findtext(NS + "bundleIdentifier") != "local.frappe.tinyterminal":
@@ -109,7 +147,9 @@ def render(feed):
         raise ValueError("Unexpected installer URL")
     en, ru = item.findtext("description", "").split("\n\nРусский\n")
     versions, releases = release_browser(item, version, [bullets(en), bullets(ru)])
-    values = dict(REPO=REPO, VERSION=version, MAC=minimum, DMG=dmg, VERSIONS=versions, RELEASES=releases)
+    milestones, plans = roadmap(version)
+    values = dict(REPO=REPO, VERSION=version, MAC=minimum, DMG=dmg, VERSIONS=versions, RELEASES=releases,
+                  MILESTONES=milestones, PLANS=plans)
     page = (BASE / "page.html").read_text(encoding="utf-8")
     return re.sub(r"@@([A-Z]+)@@", lambda m: values[m[1]], page)
 

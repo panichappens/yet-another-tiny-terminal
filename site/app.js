@@ -9,6 +9,11 @@ function yattLanding(root, options = {}) {
     historyTitle: ["Find that one line", "Найди нужную строку"],
     scriptsTitle: ["Run a project script", "Запусти скрипт проекта"],
     git: ["Git", "Git"],
+    roadmap: ['Roadmap','Планы'], roadmapTitle: ['Roadmap','Планы развития'],
+    fullPlan: ['Full roadmap on GitHub ↗','Подробности на GitHub ↗'],
+    planNote: ['These are early previews. Plans may change.', 'Здесь показаны макеты. Состав версий может измениться.'],
+    appearance: ['Appearance','Оформление'], accent: ['Accent','Акцент'],
+    lineSpacing: ['Line spacing','Интервал'], sessionRestored: ['Reconnected','Сессия восстановлена'],
     features: ['Features', 'Возможности'], changes: ['Changelog', 'Что нового'],
     scripts: ["Scripts", "Скрипты"], demo: ['Demo','Демо'],
     scriptsText: ["Choose a task from package.json, Makefile or justfile. Run it in a fresh tab or split.", "Выбери задачу из package.json, Makefile или justfile и запусти её в новой вкладке или панели."],
@@ -248,6 +253,16 @@ function yattLanding(root, options = {}) {
   }
   bindChoices(releases, selectRelease);
 
+  const milestones = all('[data-milestone]');
+  function selectMilestone(button) {
+    const tag = button.dataset.milestone;
+    milestones.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    all('[data-plan]').forEach(p => p.setAttribute('aria-hidden', String(p.dataset.plan !== tag)));
+    all('[data-sketch]').forEach(s => s.hidden = s.dataset.sketch !== tag);
+  }
+  bindChoices(milestones, selectMilestone);
+  if (milestones.length) selectMilestone(milestones[0]);
+
   const command = find('.yt-brew code');
   const copyButton = find('.yt-brew button');
   let resetCopy;
@@ -302,6 +317,8 @@ function yattLanding(root, options = {}) {
     input.setAttribute("aria-description", text("completionHint"));
     input.setAttribute('aria-label',text('input'));
     form.querySelector('button').setAttribute('aria-label',text('run'));
+    const plan=find('.yt-roadmap-link');
+    plan.href=plan.href.replace(/ROADMAP(-RU)?\.md$/,ru?'ROADMAP-RU.md':'ROADMAP.md');
     const guide=find('.yt-guide');
     guide.href=guide.href.replace(/README(-RU)?\.md$/,ru?'README-RU.md':'README.md');
     display();

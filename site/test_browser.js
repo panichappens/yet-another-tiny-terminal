@@ -55,6 +55,38 @@
     last.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowRight', cancelable:true}));
     requireCondition(buttons[0].getAttribute('aria-pressed') === 'true', 'Release keyboard navigation');
   }
+  function checkRoadmap(lang) {
+    const section = get('#roadmap');
+    const buttons = Array.from(section.querySelectorAll('[data-milestone]'));
+    const link = get('.yt-roadmap-link');
+    requireCondition(get('.yt-nav a[href="#roadmap"]') && link.href.endsWith(
+      '/blob/main/' + (lang === 'ru' ? 'ROADMAP-RU.md' : 'ROADMAP.md')), 'Roadmap links');
+    if (!buttons.length) return;
+    const installer = get('.yt-get').href;
+    const layout = () => [section.offsetHeight, get('.yt-preview').offsetTop,
+      ...buttons.map(b => b.offsetLeft)].join();
+    const before = layout();
+    for (const button of buttons) {
+      button.click();
+      const tag = button.dataset.milestone;
+      const article = document.getElementById(button.getAttribute('aria-controls'));
+      const visible = section.querySelectorAll('[data-plan][aria-hidden=false]');
+      requireCondition(visible.length === 1 && visible[0] === article && article.dataset.plan === tag,
+        'Roadmap selection ' + tag);
+      requireCondition(get('[data-milestone][aria-pressed=true]') === button, 'Milestone state');
+      for (const el of article.querySelectorAll('[lang]')) {
+        requireCondition((getComputedStyle(el).display !== 'none') === (el.lang === lang), 'Roadmap language');
+      }
+      const sketch = get('[data-sketch]:not([hidden])');
+      requireCondition(sketch?.dataset.sketch === tag && sketch.scrollWidth <= sketch.clientWidth + 2,
+        'Roadmap preview ' + tag);
+      requireCondition(layout() === before && section.scrollWidth <= section.clientWidth + 2,
+        'Roadmap layout shift ' + tag);
+      requireCondition(get('.yt-get').href === installer, 'Roadmap changed installer');
+    }
+    buttons[buttons.length-1].dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowRight', cancelable:true}));
+    requireCondition(buttons[0].getAttribute('aria-pressed') === 'true', 'Roadmap keyboard navigation');
+  }
   try {
     for (const mode of ['light','dark']) {
       if (page.dataset.mode !== mode) click('[data-theme]');
@@ -78,6 +110,7 @@
           requireCondition(el.scrollWidth <= el.clientWidth+2, selector+' overflow');
         }
         checkReleases(lang);
+        checkRoadmap(lang);
         click('[data-choice="disk"]');
         requireCondition(get('[data-panel="brew"]').hidden && !get('[data-panel="disk"]').hidden, 'DMG');
         const rect = () => {

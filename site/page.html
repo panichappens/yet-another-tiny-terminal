@@ -51,6 +51,7 @@
         <button data-view="features" data-i="features">Features</button>
         <button data-view="demo" data-i="demo">Demo</button>
         <button data-view="release" data-i="changes">Changelog</button>
+        <a href="#roadmap" data-i="roadmap">Roadmap</a>
         <button data-view="install" data-i="setup">Install</button>
       </nav>
       <div class="yt-tools">
@@ -167,6 +168,44 @@
         </div>
         <div class="yt-releases" aria-live="polite" aria-atomic="true">@@RELEASES@@</div>
       </div>
+    </section>
+    <section class="yt-section yt-roadmap" id="roadmap" aria-labelledby="roadmap-title">
+      <div class="yt-roadmap-head">
+        <h2 id="roadmap-title" data-i="roadmapTitle">Roadmap</h2>
+        <a class="yt-roadmap-link" href="@@REPO@@/blob/main/ROADMAP.md" target="_blank" rel="noopener noreferrer" data-i="fullPlan">Full roadmap on GitHub ↗</a>
+      </div>
+      <div class="yt-track" role="group" aria-labelledby="roadmap-title">@@MILESTONES@@</div>
+      <div class="yt-plan-body">
+        <div class="yt-plans" aria-live="polite" aria-atomic="true">@@PLANS@@</div>
+        <div class="yt-preview" aria-hidden="true">
+          <svg viewBox="0 0 760 820" preserveAspectRatio="none" focusable="false">
+            <use href="#fold" x="-185"/><use href="#fold" x="-110"/><use href="#fold" x="-35"/>
+            <use href="#fold" x="40"/><use href="#fold" x="115"/><use href="#fold" x="190"/>
+            <use href="#fold" x="265"/><use href="#fold" x="340"/><use href="#fold" x="415"/>
+          </svg>
+          <div class="yt-sketch" data-sketch="1.5.0" hidden>
+            <div class="yt-sample-top">~/studio <span>zsh</span></div>
+            <div class="yt-sample-cmd"><i class="yt-mark"></i><b>npm</b> run t<span>est:unit</span><kbd>→</kbd></div>
+          </div>
+          <div class="yt-sketch" data-sketch="1.6.0" hidden>
+            <div class="yt-sample-top">studio-web <span>SSH</span></div>
+            <div class="yt-sample-cmd"><i class="yt-mark"></i><b>ssh</b> studio-web</div>
+            <div class="yt-sample-line">127.0.0.1:8080 → :3000</div>
+          </div>
+          <div class="yt-sketch" data-sketch="1.7.0" hidden>
+            <div class="yt-sample-top"><span data-i="appearance"></span><span>⌘ ,</span></div>
+            <div class="yt-sample-line"><span data-i="accent"></span><i class="yt-swatches"></i></div>
+            <div class="yt-sample-line"><span data-i="lineSpacing"></span><b>1.34</b></div>
+          </div>
+          <div class="yt-sketch" data-sketch="2.0.0" hidden>
+            <div class="yt-sample-top">~/studio <span>PID 1842</span></div>
+            <div class="yt-sample-cmd"><i class="yt-mark"></i><b>npm</b> run dev</div>
+            <div class="yt-sample-line"><span data-i="sessionRestored"></span><b>●</b></div>
+          </div>
+          <i class="yt-mark"></i>
+        </div>
+      </div>
+      <p class="yt-plan-note" data-i="planNote"></p>
     </section>
     <section class="yt-section yt-install" data-section="install" id="install">
       <div class="yt-note">
