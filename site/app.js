@@ -2,44 +2,52 @@ function yattLanding(root, options = {}) {
   const find = sel => root.querySelector(sel);
   const all = sel => root.querySelectorAll(sel);
   const copy = {
+    completionHint: ["Accept the suggestion with Tab or Right Arrow. Press Escape to dismiss.", "Tab или стрелка вправо дополняют команду. Esc скрывает подсказку."],
+    gitTitle: ["Review your changes", "Проверь изменения"],
+    panesTitle: ["Watch two tasks at once", "Следи за двумя задачами"],
+    workspaceTitle: ["Keep projects separate", "Собери вкладки проекта"],
+    historyTitle: ["Find that one line", "Найди нужную строку"],
+    scriptsTitle: ["Run a project script", "Запусти скрипт проекта"],
+    git: ["Git", "Git"],
     features: ['Features', 'Возможности'], changes: ['Changelog', 'Что нового'],
-    intro: ['A macOS terminal with zsh tabs, searchable output and a workspace for every project.',
-            'Вкладки zsh, поиск по выводу и своё пространство для каждого проекта.'],
+    scripts: ["Scripts", "Скрипты"], demo: ['Demo','Демо'],
+    scriptsText: ["Choose a task from package.json, Makefile or justfile. Run it in a fresh tab or split.", "Выбери задачу из package.json, Makefile или justfile и запусти её в новой вкладке или панели."],
+    new: ['New in', 'Что нового в'], setup: ['Install','Установка'], image: ['Disk image','Образ DMG'],
+    tryHere: ['Try it here', 'Попробуй здесь'],
+    demoBody: ['Type git and press Tab to complete the command. Press Return to run it or try an example below the window.',
+               'Введи git и нажми Tab, чтобы дополнить команду. Запусти её клавишей Enter или выбери пример под окном.'],
+    intro: ['A terminal for macOS with project workspaces, scripts and Git at your fingertips.',
+            'Терминал для macOS с рабочими пространствами, скриптами проектов и Git под рукой.'],
     download: ['Download for macOS', 'Скачать для macOS'], try: ['Try', 'Попробуй'],
-    changesTab: ['Git changes', 'Изменения в Git'],
-    history: ['Command blocks', 'Блоки команд'],
-    historyText: ['Find a line of output across tabs with ⌘⇧F. Jump to the command that printed it, copy the result or fold it away.',
-                  'Найди строку вывода во всех вкладках по ⌘⇧F. Перейди к команде, скопируй результат или сверни его.'],
-    workspace: ['Workspaces', 'Пространства'],
-    workspaceText: ['Group live tabs by project. Each tab keeps its folder, shell and running processes.',
-                    'Собери открытые вкладки проекта вместе. У каждой сохранятся папка, оболочка и запущенные процессы.'],
-    panes: ['Split panes', 'Панели'],
-    panesText: ['Press ⌘D to keep server logs on one side and run tests on the other. Drag the divider to make room.',
-                'Нажми ⌘D и запускай тесты рядом с логами сервера. Потяни за разделитель, чтобы изменить ширину панелей.'],
-    gitText: ['Click the branch to review changes, switch branches and browse commits or stashes.',
-              'Нажми на ветку, чтобы посмотреть изменения, переключить ветку, найти коммит или открыть stash.'],
-    notes: ['Release notes ↗','Описание релиза ↗'], all: ['All releases ↗','Все версии ↗'],
+    history: ["Commands", "Команды"],
+    historyText: ["Search output across tabs. Jump to the command behind a match and copy its output.", "Найди строку во всех вкладках, перейди к нужной команде и скопируй её вывод."],
+    workspace: ["Workspaces", "Пространства"],
+    workspaceText: ["Group tabs by project. Each tab keeps its folder and running processes.", "Собери вкладки проекта в одном пространстве. У каждой останется своя папка и запущенные процессы."],
+    panes: ["Panes", "Панели"],
+    panesText: ["Keep the server log next to your tests. Press ⌘Enter to zoom a pane, then press again to restore it.", "Смотри логи сервера рядом с тестами. По ⌘Enter можно развернуть панель и вернуть её обратно."],
+    gitText: ["Click the branch in the status bar to review changes, switch branches and browse commits.", "Нажми на ветку в строке состояния, чтобы посмотреть изменения, перейти к коммиту или сменить ветку."],
+    latest: ['Latest','Последняя'], notes: ['Release on GitHub ↗','Релиз на GitHub ↗'], all: ['All releases ↗','Все версии ↗'],
     copy: ['Copy', 'Копировать'], copied: ['Copied', 'Готово'], manual: ['Press ⌘C', 'Нажми ⌘C'],
-    steps: ['Prefer a DMG? Download the disk image and checksum. Follow the guide to verify the file, then drag yatt to Applications.',
-            'Для установки без Homebrew скачай DMG и контрольную сумму. Сверь её по инструкции, открой образ и перенеси yatt в «Программы».'],
+    steps: ['Download the disk image and checksum. Follow the guide to verify the file, then drag yatt to Applications.',
+            'Скачай образ и проверь контрольную сумму по инструкции. Открой DMG и перетащи yatt в «Программы».'],
     warning: ['This build has no Apple notarization or Developer ID signature. macOS may block the first launch.',
               'У этой сборки нет нотариализации Apple и подписи Developer ID. macOS может заблокировать первый запуск.'],
     install: ['Install on macOS', 'Установка на macOS'], disk: ['Download DMG', 'Скачать DMG'],
     guide: ['Install guide ↗','Инструкция ↗'], run: ['Run demo command','Выполнить демокоманду'],
     input: ['Demo command, try help', 'Демокоманда, попробуй help'], menu: ['Menu','Меню'],
-    toggle: ['Toggle output','Свернуть или развернуть вывод'], zoom: ['Enlarge screenshot','Увеличить скриншот'],
-    close: ['Close','Закрыть'], light: ['Light theme','Светлая тема'], dark: ['Dark theme','Тёмная тема'],
+    toggle: ['Toggle output','Свернуть или развернуть вывод'],
+    light: ['Light theme','Светлая тема'], dark: ['Dark theme','Тёмная тема'],
     unknown: ['Demo only. Type help to see the commands.', 'Это демо. Введи help для списка команд.'],
-    local: ['Demo only. No shell is connected.', 'Демо без подключения к оболочке.']
+    local: ['This browser demo has no access to your shell.', 'Демо работает в браузере без доступа к твоему Mac.']
   };
   const form = find('.yt-prompt'), input = find('input'), logo = find('.yt-run'), output = find('.yt-output');
-  const version = find('.yt-compat button').textContent.slice(1);
+  const version = root.dataset.version;
   const state = {
     lang: options.lang === 'ru' ? 'ru' : 'en',
     mode: options.mode || 'light',
-    feature: 'history', folder: 'app'
+    feature: 'scripts', folder: 'app'
   };
-  const active = {app: {cmd: 'git status'}, docs:{cmd:'ls'}};
+  const active = {app: {cmd: 'yattfetch'}, docs:{cmd:'ls'}};
   const text = key => copy[key][state.lang === 'ru' ? 1 : 0];
   const unit = (tag, cls, value) => {
     const node = document.createElement(tag);
@@ -79,6 +87,12 @@ function yattLanding(root, options = {}) {
     };
     switch(command) {
       case 'yattfetch': showSystem(); break;
+      case 'yatt doctor':
+        line('yatt '+version+'  ·  arm64');
+        line(unit('span','mint','[OK] '),'Application  /Applications/yatt.app');
+        line(unit('span','mint','[OK] '),'Shell        /bin/zsh');
+        line(unit('span','mint','[OK] '),'External CLI /opt/homebrew/bin/yatt');
+        break;
       case 'git status':
         line('On branch ',unit('span','aqua',app?'main':'docs'));
         if(!app) {line('nothing to commit, working tree clean'); break;}
@@ -99,7 +113,7 @@ function yattLanding(root, options = {}) {
         break;
       case 'help':
         line(unit('span','aqua','yattfetch   git status   ls'));
-        line('pwd   echo   yatt --version   clear');
+        line('pwd   echo   yatt doctor   yatt --version   clear');
         line(unit('span','soft',text('local')));
         break;
       case 'pwd': line('/Users/dev/'+state.folder);break;
@@ -110,17 +124,56 @@ function yattLanding(root, options = {}) {
         else line(unit('span','soft',text('unknown')));
     }
   }
+  // Complete only commands simulated by this page. Never send input anywhere.
+  const demos = ['yattfetch','yatt doctor','yatt --version','git status','ls','pwd','echo','help','clear'];
+  const ghost = find('.yt-suggestion');
+  let dismissed = '', composing = false;
+  function suggestion() {
+    const value = input.value;
+    if (!value || composing || dismissed === value ||
+        input.selectionStart !== value.length || input.selectionEnd !== value.length) return '';
+    return demos.find(c => c.length > value.length && c.startsWith(value)) || '';
+  }
+  function updateSuggestion() {
+    const candidate = suggestion();
+    ghost.firstElementChild.textContent = candidate ? input.value : '';
+    ghost.lastElementChild.textContent = candidate.slice(input.value.length);
+    ghost.hidden = !candidate;
+  }
+  function completeSuggestion(event) {
+    if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return false;
+    const candidate = suggestion();
+    if (!candidate) return false;
+    if (event.key === 'Escape') dismissed = input.value;
+    else if (event.key === 'Tab' || event.key === 'ArrowRight') input.value = candidate;
+    else return false;
+    event.preventDefault();
+    updateSuggestion();
+    return true;
+  }
+  input.addEventListener('input', () => { dismissed=''; updateSuggestion(); });
+  input.addEventListener('compositionstart', () => { composing=true; updateSuggestion(); });
+  input.addEventListener('compositionend', () => { composing=false; updateSuggestion(); });
+  input.addEventListener('focus', updateSuggestion);
+  input.addEventListener('keyup', updateSuggestion);
+  input.addEventListener('click', updateSuggestion);
+  input.addEventListener('select', updateSuggestion);
+
   function run(value) {
+    dismissed='';
     value = value.trim();
     if(!value) return;
     active[state.folder]={cmd:value==='clear'?'':value};
     input.value='';
+    updateSuggestion();
     display();
   }
   form.addEventListener('submit',e=>{ e.preventDefault();run(input.value);input.focus({preventScroll:true}); });
   input.addEventListener('keydown',e=>{
+    if(e.isComposing || completeSuggestion(e)) return;
     if(e.key==='ArrowUp') { e.preventDefault();input.value=active[state.folder].cmd; }
     if(e.key==='Escape'||e.key==='ArrowDown') input.value='';
+    if(['ArrowUp','ArrowDown','Escape'].includes(e.key)) updateSuggestion();
   });
   logo.addEventListener('click',()=>{
     const current=active[state.folder];
@@ -132,29 +185,69 @@ function yattLanding(root, options = {}) {
   all('[data-folder]').forEach(btn=>btn.onclick=()=>{
     active[state.folder].draft=input.value;
     state.folder=btn.dataset.folder;
+    dismissed='';
     input.value=active[state.folder].draft||'';
+    updateSuggestion();
     display();
   });
 
-  function selectFeature() {
-    const current = state.feature;
-    all('[data-show]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.show===current));
-    const shot = find('.yt-shot img');
-    const file = current==='git' ? 'git' : current+'-'+state.lang;
-    shot.src = 'images/'+file+'.png';
-    shot.alt = current==='git' ? text('changesTab') : text(current);
-    find('.yt-shot').setAttribute('aria-label', text('zoom')+' · '+shot.alt);
+  function chooseMethod(name) {
+    all('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===name)));
+    all('[data-panel]').forEach(el=>el.hidden=el.dataset.panel!==name);
   }
-  all('[data-show]').forEach(btn=>btn.onclick=()=>{state.feature=btn.dataset.show;selectFeature();});
-  find('.yt-shot').onclick=()=>{
-    const modal=unit('dialog','zoom'), close=unit('button','','×');
-    close.setAttribute('aria-label',text('close'));
-    modal.append(find('.yt-shot img').cloneNode(),close);
-    document.body.append(modal);
-    modal.onclick=()=>modal.close();
-    modal.onclose=()=>modal.remove();
-    modal.showModal();
-  };
+  all('[data-choice],[data-method]').forEach(b=>b.onclick=()=>chooseMethod(b.dataset.choice||b.dataset.method));
+  const choices = Array.from(all('[data-show]'));
+  const frame = find('.yt-shot');
+  const imageURL = name => 'images/'+name+'-'+state.lang+'-'+state.mode+'.png';
+  let revision = 0;
+  async function selectFeature() {
+    const current = state.feature;
+    const turn = ++revision;
+    const index = choices.findIndex(b => b.dataset.show === current);
+    choices.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+    all('[data-detail]').forEach(p => p.setAttribute('aria-hidden', String(p.dataset.detail !== current)));
+    const src = imageURL(current);
+    const alt = text(current+'Title');
+    const before = frame.lastElementChild;
+    if (before.getAttribute('src') === src || !frame.dataset.loaded) {
+      before.alt = alt;
+      before.src = src;
+      frame.dataset.loaded = 'true';
+      return;
+    }
+    const next = new Image(1876,1156);
+    next.src = src;
+    next.alt = alt;
+    try { await next.decode(); } catch { if (!next.naturalWidth) return; }
+    if (turn !== revision) return;
+    // Never stack two translucent screenshots, even for one frame.
+    frame.replaceChildren(next);
+  }
+  function bindChoices(buttons, select) {
+    buttons.forEach((button, index) => {
+      button.onclick = () => select(button);
+      button.onkeydown = e => {
+        const to = {ArrowLeft:index-1, ArrowUp:index-1, ArrowRight:index+1, ArrowDown:index+1, Home:0, End:buttons.length-1};
+        if (!Object.hasOwn(to, e.key)) return;
+        e.preventDefault();
+        const next = buttons[(to[e.key] + buttons.length) % buttons.length];
+        next.focus({preventScroll:true});
+        select(next);
+      };
+    });
+  }
+  bindChoices(choices, button => {
+    if (state.feature === button.dataset.show) return;
+    state.feature = button.dataset.show;
+    selectFeature();
+  });
+  const releases = all('[data-release]');
+  function selectRelease(button) {
+    releases.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    all('[data-notes]').forEach(p => p.setAttribute('aria-hidden', String(p.dataset.notes !== button.dataset.release)));
+  }
+  bindChoices(releases, selectRelease);
+
   const command = find('.yt-brew code');
   const copyButton = find('.yt-brew button');
   let resetCopy;
@@ -183,6 +276,10 @@ function yattLanding(root, options = {}) {
   root.addEventListener('keydown',e=>{if(e.key==='Escape') dropdown(false);});
   all('[data-view]').forEach(btn=>btn.onclick=()=>{
     const view = btn.dataset.view;
+    if (view === 'release') {
+      selectRelease(releases[0]);
+      releases[0].focus({preventScroll:true});
+    }
     const destination=view==='home'?root:find('[data-section='+view+']');
     destination.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
     dropdown(false);
@@ -193,6 +290,8 @@ function yattLanding(root, options = {}) {
     document.documentElement.dataset.mode=state.mode;
     root.dataset.mode=state.mode;
     const ru=state.lang==='ru';
+    const dateFormat = new Intl.DateTimeFormat(ru ? 'ru-RU' : 'en-US', {dateStyle:'long', timeZone:'UTC'});
+    all('.yt-release time').forEach(t => t.textContent = dateFormat.format(new Date(t.dateTime)));
     const other=ru?'English':'Русский';
     all('[data-i]').forEach(el=>el.textContent=text(el.dataset.i));
     find('[data-lang]').textContent=ru?'EN':'RU';
@@ -200,13 +299,17 @@ function yattLanding(root, options = {}) {
     find('[data-theme]').setAttribute('aria-label',text(state.mode==='light'?'dark':'light'));
     menu.setAttribute('aria-label',text('menu'));
     logo.setAttribute('aria-label',text('toggle'));
-    input.placeholder=text('input');
+    input.setAttribute("aria-description", text("completionHint"));
     input.setAttribute('aria-label',text('input'));
     form.querySelector('button').setAttribute('aria-label',text('run'));
     const guide=find('.yt-guide');
     guide.href=guide.href.replace(/README(-RU)?\.md$/,ru?'README-RU.md':'README.md');
     display();
     selectFeature();
+    const image=find('.yt-main-shot img');
+    image.src=imageURL('panes');
+    image.alt=text('panes');
+
   }
   function change(key,value) {
     state[key]=value;

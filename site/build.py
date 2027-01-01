@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Build a static site from the public update feed. No client-side API or npm."""
 import argparse
+from email.utils import parsedate_to_datetime
 from html import escape
+import json
 from pathlib import Path
 import re
 import shutil
@@ -16,7 +18,81 @@ def bullets(notes):
     lines = [line.strip() for line in notes.strip().splitlines() if line.strip()]
     if not lines or not all(line.startswith("• ") for line in lines):
         raise ValueError("Missing or invalid localized release notes")
-    return "".join(f"<li>{escape(line[2:])}</li>" for line in lines)
+    return [line[2:] for line in lines]
+
+
+def history():
+    """Only dated releases with both Sparkle summaries are eligible for the archive."""
+    changelog = (BASE.parent / "CHANGELOG.md").read_text(encoding="utf-8")
+    for entry in re.split(r"^## ", changelog, flags=re.MULTILINE):
+        heading = re.match(r"\[(\d+\.\d+\.\d+)\] - (\d{4}-\d{2}-\d{2})\n", entry)
+        if not heading:
+            continue
+        sections = re.split(r"^### (.+)$", entry, flags=re.MULTILINE)
+        bodies = dict(zip(sections[1::2], sections[2::2]))
+        if "English" in bodies and "Русский" in bodies:
+            notes = [[line[2:] for line in bodies[lang].splitlines() if line.startswith("- ")]
+                     for lang in ("English", "Русский")]
+            if all(notes):
+                yield heading[1], heading[2], notes
+
+
+def localized(pair):
+    return "".join(f'<span lang="{lang}">{escape(value)}</span>' for lang, value in zip(("en", "ru"), pair))
+
+
+def highlight(item):
+    icon = escape(item["icon"])
+    hint = ""
+    if "keys" in item:
+        hint = f'<kbd>{escape(item["keys"])}</kbd>'
+    elif "command" in item:
+        hint = f'<code>{escape(item["command"])}</code>'
+    title, detail = zip(item["en"], item["ru"])
+    return (f'<li><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">'
+            f'<use href="#change-{icon}"/></svg><strong>{localized(title)}</strong>{hint}'
+            f'<p>{localized(detail)}</p></li>')
+
+
+def version_key(tag):
+    return tuple(map(int, tag.split(".")))
+
+
+def release_browser(item, version, notes):
+    summaries = json.loads((BASE / "highlights.json").read_text(encoding="utf-8"))
+    archive = {tag: (day, changes) for tag, day, changes in history()}
+    day, published_notes = archive.get(version, ("", None))
+    # Never present a future changelog entry or override different notes from Sparkle.
+    if published_notes != notes:
+        summaries.pop(version, None)
+    if item.findtext("pubDate"):
+        day = parsedate_to_datetime(item.findtext("pubDate")).date().isoformat()
+    archive[version] = (day, notes)
+    older = [tag for tag in archive if version_key(tag) < version_key(version)]
+    recent = [version] + sorted(older, key=version_key, reverse=True)[:3]
+
+    buttons, panels = [], []
+    for tag in recent:
+        day, changes = archive[tag]
+        latest = tag == version
+        summary = summaries.get(tag)
+        caption = ""
+        if summary:
+            caption = f'<small>{localized(summary["title"])}</small>'
+            rows = '<ul class="yt-highlights">' + "".join(map(highlight, summary["items"])) + "</ul>"
+        else:
+            rows = "".join(f'<ul lang="{lang}" class="yt-bullets">' +
+                           "".join(f"<li>{escape(note)}</li>" for note in lines) + "</ul>"
+                           for lang, lines in zip(("en", "ru"), changes))
+        badge = '<span class="yt-latest" data-i="latest">Latest</span>' if latest else ""
+        stamp = f'<time datetime="{day}">{day}</time>' if day else ""
+        buttons.append(f'<button type="button" data-release="{tag}" aria-controls="release-{tag}" '
+                       f'aria-pressed="{str(latest).lower()}"><b>{tag}</b>{badge}{caption}</button>')
+        panels.append(f'<article id="release-{tag}" data-notes="{tag}" aria-hidden="{str(not latest).lower()}">'
+                      f'<div class="yt-release-head"><h3>yatt {tag}</h3>{stamp}'
+                      f'<a href="{REPO}/releases/tag/v{tag}" target="_blank" rel="noopener noreferrer" '
+                      f'data-i="notes">Release on GitHub ↗</a></div>{rows}</article>')
+    return "".join(buttons), "".join(panels)
 
 
 def render(feed):
@@ -32,7 +108,8 @@ def render(feed):
     if item.find("enclosure").get("url") != dmg:
         raise ValueError("Unexpected installer URL")
     en, ru = item.findtext("description", "").split("\n\nРусский\n")
-    values = dict(REPO=REPO, VERSION=version, MAC=minimum, DMG=dmg, EN=bullets(en), RU=bullets(ru))
+    versions, releases = release_browser(item, version, [bullets(en), bullets(ru)])
+    values = dict(REPO=REPO, VERSION=version, MAC=minimum, DMG=dmg, VERSIONS=versions, RELEASES=releases)
     page = (BASE / "page.html").read_text(encoding="utf-8")
     return re.sub(r"@@([A-Z]+)@@", lambda m: values[m[1]], page)
 
@@ -45,9 +122,11 @@ def build(feed, out):
     shutil.copyfile(BASE.parent / "Frost.svg", out / "icon.svg")
     shutil.copyfile(BASE.parent / "LICENSE", out / "license.txt")
     (out / "images").mkdir(exist_ok=True)
-    for name in ("history-en", "history-ru", "workspace-en", "workspace-ru", "panes-en", "panes-ru", "git"):
-        pic = name + ".png"
-        shutil.copyfile(BASE.parent / "docs" / "images" / pic, out / "images" / pic)
+    for feature in ("scripts", "history", "workspace", "panes", "git"):
+        for lang in ("en", "ru"):
+            for mode in ("light", "dark"):
+                pic = f"{feature}-{lang}-{mode}.png"
+                shutil.copyfile(BASE / "images" / pic, out / "images" / pic)
     file = out / "index.html"
     file.write_text(f"""<!doctype html>
 <html lang="en" data-mode="light">
