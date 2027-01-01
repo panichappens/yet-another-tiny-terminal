@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
+### Website and design
+
+- Explore yatt features in a fixed preview, try command completion in the browser demo and switch between DMG and Homebrew instructions. See the [design guide](DESIGN.md).
+- На сайте появились боковое меню возможностей, подсказки команд в демо и отдельные инструкции для DMG и Homebrew. Добавлен [дизайн-код yatt](DESIGN.md).
+
 ## [1.3.0] - 2027-01-01
 
 ### English

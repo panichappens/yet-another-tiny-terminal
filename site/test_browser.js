@@ -39,14 +39,54 @@
       }
       for (const lang of ['en','ru']) {
         if (page.lang !== lang) click('[data-lang]');
+        requireCondition(get('.yt-main-shot img').getAttribute('src') === 'images/panes-'+lang+'-'+mode+'.png', 'Wrong window');
+        click('[data-choice="brew"]');
+        requireCondition(!get('[data-panel="brew"]').hidden && get('[data-panel="disk"]').hidden, 'Homebrew');
         requireCondition(page.lang === lang && document.documentElement.lang === lang, 'Language switch');
         for (const selector of ['.yt-intro','h1','.yt-play','.yt-top','.yt-picks','.yt-compat','.yt-brew']) {
           const el = get(selector);
           requireCondition(el.scrollWidth <= el.clientWidth+2, selector+' overflow');
         }
+        click('[data-choice="disk"]');
+        requireCondition(get('[data-panel="brew"]').hidden && !get('[data-panel="disk"]').hidden, 'DMG');
+        const rect = () => {
+          const {x,y,width,height} = get('.yt-shot').getBoundingClientRect();
+          return [x,y,width,height].join();
+        };
+        const frame = rect();
+        requireCondition(get('.yt-shot').childElementCount === 1, 'Layered screenshots');
+        for (const name of ['git','panes','workspace','history','scripts']) {
+          click('[data-show="'+name+'"]');
+          requireCondition(get('[data-detail="'+name+'"]').getAttribute('aria-hidden') === 'false', name);
+          requireCondition(rect() === frame, 'Moving feature frame');
+        }
       }
     }
-    get('input').value = 'yattfetch';
+    styles.remove();
+    for (const selector of ['.yt-main-shot img','.yt-shot img']) {
+      click(selector);
+      requireCondition(!document.querySelector('dialog'), 'Unexpected zoom');
+      const screenshot = get(selector);
+      requireCondition(getComputedStyle(screenshot).animationName === 'none' &&
+        getComputedStyle(screenshot).opacity === '1' && screenshot.getAnimations().length === 0,
+        'Screenshot motion or dimming');
+    }
+    const input = get('input');
+    const enter = value => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    const press = key => input.dispatchEvent(new KeyboardEvent('keydown',{key,cancelable:true}));
+    enter('git');
+    requireCondition(get('.yt-suggestion span:last-child').textContent === ' status', 'Suggestion');
+    requireCondition(!press('Tab') && input.value === 'git status' && press('Tab'), 'Accept once');
+    enter('yatt d');
+    press('Escape');
+    requireCondition(get('.yt-suggestion').hidden && input.value === 'yatt d', 'Dismiss');
+    enter('yatt do');
+    press('ArrowRight');
+    requireCondition(input.value === 'yatt doctor', 'Complete using Right Arrow');
+    enter('yattfetch');
     get('form').requestSubmit();
     requireCondition(get('.yt-output').textContent.includes('RAM'), 'Demo command');
     document.documentElement.dataset.check = 'passed';

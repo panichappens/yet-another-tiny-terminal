@@ -1,5 +1,7 @@
 # Contributing to yatt
 
+For interface work, see the [yatt design guide in Russian](DESIGN.md) for color roles, terminal alignment, interaction states and motion.
+
 ## Develop
 
 Use an Apple silicon Mac running macOS 14.2 or newer with Xcode Command Line Tools. The checks also need Python 3 and Node.js. The first build downloads Sparkle from its official GitHub release. [scripts/sparkle.sh](scripts/sparkle.sh) verifies the pinned SHA-256 on every build and caches the archive under `check.noindex/`. The remaining dependencies are in [vendor](vendor/).

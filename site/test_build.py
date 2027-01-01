@@ -40,8 +40,10 @@ class LandingPage(unittest.TestCase):
             self.assertEqual((output / "license.txt").read_bytes(), (build.BASE.parent / "LICENSE").read_bytes())
             self.assertIn('data-mode="light"', page)
             self.assertIn('class="yt-intro"', page)
-            self.assertTrue((output / "images/history-ru.png").is_file())
-            self.assertTrue((output / "images/panes-en.png").is_file())
+            for name in ("panes", "scripts", "workspace", "history", "git"):
+                for lang in ("ru", "en"):
+                    for mode in ("light", "dark"):
+                        self.assertTrue((output / f"images/{name}-{lang}-{mode}.png").is_file())
 
     def test_invalid_feed(self):
         for old, new in [("local.frappe", "other"), ("14.2", "invalid"),

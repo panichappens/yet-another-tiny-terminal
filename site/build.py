@@ -45,9 +45,11 @@ def build(feed, out):
     shutil.copyfile(BASE.parent / "Frost.svg", out / "icon.svg")
     shutil.copyfile(BASE.parent / "LICENSE", out / "license.txt")
     (out / "images").mkdir(exist_ok=True)
-    for name in ("history-en", "history-ru", "workspace-en", "workspace-ru", "panes-en", "panes-ru", "git"):
-        pic = name + ".png"
-        shutil.copyfile(BASE.parent / "docs" / "images" / pic, out / "images" / pic)
+    for feature in ("scripts", "history", "workspace", "panes", "git"):
+        for lang in ("en", "ru"):
+            for mode in ("light", "dark"):
+                pic = f"{feature}-{lang}-{mode}.png"
+                shutil.copyfile(BASE / "images" / pic, out / "images" / pic)
     file = out / "index.html"
     file.write_text(f"""<!doctype html>
 <html lang="en" data-mode="light">
