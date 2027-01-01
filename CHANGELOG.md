@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
+- yatt is now available under the [MIT License](LICENSE). New builds include a copy in `yatt.app/Contents/Resources/LICENSE.txt`.
 - Try the [yatt demo](https://panichappens.github.io/yet-another-tiny-terminal/) in English or Russian before downloading the app. Commands run in a simulated terminal in your browser.
 
 ## [1.1.0] - 2027-01-01

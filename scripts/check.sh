@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 plutil -lint Info.plist
+test -s LICENSE
+for module in vendor/*.js; do test -s "${module%.js}-LICENSE.txt"; done
 for script in build.sh test.sh scripts/*.sh; do bash -n "$script"; done
 for script in bin/* shell/.zsh*; do zsh -fn "$script"; done
 for script in qa.js ui/*.js site/*.js; do node --check "$script"; done

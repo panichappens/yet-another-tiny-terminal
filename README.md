@@ -103,3 +103,9 @@ open release.noindex/yatt.app
 ```
 
 Run `bash scripts/check.sh` for static checks, `bash test.sh` for two isolated launches in a logged-in macOS desktop session, and `bash scripts/package.sh` for an arm64 disk image and checksum under `dist/`. See [Contributing](CONTRIBUTING.md) for tooling, branch names and release steps.
+
+## License
+
+yatt is available under the [MIT License](LICENSE). You can use, modify and distribute it, including in commercial products. Keep the copyright and permission notices in copies or substantial portions of the software.
+
+xterm.js, its add-ons and Sparkle retain their own licenses. The app includes their notices in `yatt.app/Contents/Resources/vendor/`.

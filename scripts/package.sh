@@ -31,7 +31,12 @@ test "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" = "$(pl
 test "$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")" = "$minimum"
 test ! -e "$app/Contents/Resources/qa.js"
 framework="$app/Contents/Frameworks/Sparkle.framework"
-test -f "$app/Contents/Resources/vendor/Sparkle-LICENSE.txt"
+resources="$app/Contents/Resources"
+cmp LICENSE "$resources/LICENSE.txt"
+test -s "$resources/vendor/Sparkle-LICENSE.txt"
+for notice in vendor/*-LICENSE.txt; do
+  cmp "$notice" "$resources/$notice"
+done
 codesign --verify --deep --strict "$framework"
 test -x "$framework/Sparkle"
 test -x "$framework/Autoupdate"
