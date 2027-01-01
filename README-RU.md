@@ -87,7 +87,7 @@ yatt использует системную оболочку zsh, псевдо�
 
 ## Локальная сборка
 
-Нужен Mac с Xcode Command Line Tools. В репозитории уже есть [xterm.js и дополнения](vendor/) с файлами лицензий. Устанавливать зависимости через npm не требуется.
+Нужен Mac с Xcode Command Line Tools и Git 2.30 или новее для работы с [репозиторием SHA-256](https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories#about-sha-256-repositories). В репозитории уже есть [xterm.js и дополнения](vendor/) с файлами лицензий. Устанавливать зависимости через npm не требуется.
 
 ```sh
 git clone https://github.com/panichappens/yet-another-tiny-terminal.git

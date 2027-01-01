@@ -1,6 +1,6 @@
 # yatt changelog
 
-[Download the latest release](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest) · [English guide](README.md) · [Руководство на русском](readme-ru.md)
+[Download the latest release](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest) · [English guide](README.md) · [Руководство на русском](README-RU.md)
 
 Versions follow [Semantic Versioning](https://semver.org/). Each dated entry doubles as the release notes for that version.
 
@@ -36,7 +36,7 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 - The app is ad hoc signed. It has no Developer ID signature or Apple notarization. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445).
 - Favorites are stored locally in plain text. Keep credentials out of saved commands. Scrollback and running processes are session-only.
 
-[English guide](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.0.0/README.md) · [На русском](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.0.0/readme-ru.md)
+[English guide](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.0.0/README.md) · [На русском](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.0.0/README-RU.md)
 
 [Unreleased]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/panichappens/yet-another-tiny-terminal/releases/tag/v1.0.0

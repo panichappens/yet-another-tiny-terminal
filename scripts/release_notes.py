@@ -28,15 +28,23 @@ sections = re.split(r"^## ", text, flags=re.MULTILINE)[1:]
 if not sections or sections[0].splitlines()[0] != "[Unreleased]":
     parser.error("The changelog must start with an Unreleased section")
 notes = {}
+previous_version = None
 for section in sections[1:]:
     title, _, body = section.partition("\n")
     match = re.fullmatch(rf"\[({semver})\] - (\d{{4}}-\d{{2}}-\d{{2}})", title)
     if not match:
         parser.error(f"Invalid release heading {title!r}")
     key, date = match.groups()
-    datetime.date.fromisoformat(date)
-    if key in notes or not re.search(r"^- \S", body, re.MULTILINE):
-        parser.error(f"Duplicate or empty release entry for {key}")
+    current_version = tuple(map(int, key.split(".")))
+    if previous_version is not None and current_version >= previous_version:
+        parser.error("Release versions must be unique and listed newest first")
+    previous_version = current_version
+    try:
+        datetime.date.fromisoformat(date)
+    except ValueError:
+        parser.error(f"Invalid release date for {key}")
+    if not re.search(r"^- \S", body, re.MULTILINE):
+        parser.error(f"Empty release entry for {key}")
     notes[key] = body.strip()
 if not notes or next(iter(notes)) != version:
     parser.error(f"The newest changelog entry must match {version}")
