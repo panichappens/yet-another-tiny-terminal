@@ -7,8 +7,8 @@
 <key>CFBundleExecutable</key><string>yatt</string>
 <key>CFBundleIconFile</key><string>AppIcon.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.2.1</string>
-<key>CFBundleVersion</key><string>20</string>
+<key>CFBundleShortVersionString</key><string>1.3.0</string>
+<key>CFBundleVersion</key><string>21</string>
 <key>SUFeedURL</key><string>https://github.com/panichappens/yet-another-tiny-terminal/releases/latest/download/appcast.xml</string>
 <key>SUPublicEDKey</key><string>p0lZPA76efY5btJ2QEx4Ot8i0hKU7ByvjV9spuT8mwo=</string>
 <key>SUVerifyUpdateBeforeExtraction</key><true/>
