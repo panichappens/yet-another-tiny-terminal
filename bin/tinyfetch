@@ -1,0 +1,3 @@
+#!/bin/zsh -f
+# Compatibility for commands saved before the rename.
+exec "${0:A:h}/yattfetch" "$@"

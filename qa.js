@@ -1,0 +1,767 @@
+(()=>{
+ const qa=(text,props={})=>window.webkit.messageHandlers.tiny.postMessage({type:'qa',text,...props});
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+ async function until(fn,msg){
+   for(let i=0;i<100;i++){if(fn())return;await wait(55)}throw Error(msg)
+ }
+ function currentLine(v){
+   const b=v.term.buffer.active;
+   return b.getLine(b.baseY+b.cursorY)?.translateToString(true,0,b.cursorX)
+ }
+ function output(v){
+   const b=v.term.buffer.active;
+   return Array.from({length:Math.min(b.length,180)},(_,i)=>b.getLine(i)?.translateToString(true)||'').join('\n')
+ }
+ const input=(v,cmd)=>v.term.input(cmd+'\r',true);
+ function selectMode(mode){
+   const field=$('.appearance input[value="'+mode+'"]');
+   check(!!field,'appearance option '+mode);
+   field.click();
+   check(model.prefs.mode===mode&&field.checked,'selected '+mode);
+ }
+ function checkAppearance(isLight=light()){
+   check(light()===isLight,'resolved appearance');
+   check(document.documentElement.classList.contains('light')===isLight,'CSS mode');
+   check(getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()===(isLight?'#cdd1d7':'#303338'),'window colors');
+   for(const v of terminals.values()){
+     check(v.term.options.theme.foreground===(isLight?'#25292f':'#e4e7ec')&&v.term.options.minimumContrastRatio===4.5,'palette across tabs');
+   }
+ }
+ async function changeSystem(appearance){
+   qa('Simulate macOS '+appearance,{appearance});
+   await until(()=>document.documentElement.classList.contains('light')===(appearance==='light'),'follow native '+appearance);
+   checkAppearance(appearance==='light')
+ }
+ async function capture(text){
+   await wait(350);
+   const tab=$('.tab.active').getBoundingClientRect();
+   await new Promise(r=>{qaCapture=r;qa(text,{capture:true,tabY:tab.top+tab.height/2})})
+ }
+ async function verifyWelcome(original,simple){
+   const first=activeTab(),pid=original.pid,history=output(original).trimEnd();
+   $('#more').click();
+   const show=$$('#menu button').find(b=>b.textContent.includes('Показать приветствие'));
+   check(show,'welcome menu item');show.click();
+   const v=activeView(),t=activeTab();
+   check(v!==original&&space().tabs.length===2,'welcome protects existing output');
+   await until(()=>v.pid&&simple(v),'preview shell');
+   const welcome=$('#welcome'),visible=()=>welcome.classList.contains('visible')&&!welcome.inert;
+   check(visible()&&v===welcomeView,'manual greeting');
+   qa('Check short welcome',{compactWindow:true});await until(()=>innerWidth<700,'compact welcome window');
+   action('sidebar');
+   await capture('welcome-compact');
+   const area=welcome.getBoundingClientRect();
+   const title=$('#welcome h1'),bounds=title.getBoundingClientRect();
+   check(bounds.left>=area.left&&bounds.right<=area.right&&bounds.height<=Math.ceil(parseFloat(getComputedStyle(title).lineHeight)),'full title fits one line');
+   for(const b of $$('#welcome button')){
+     const r=b.getBoundingClientRect();
+     check(r.left>=area.left&&r.right<=area.right&&r.bottom<=area.bottom,'welcome fits compact pane');
+     check(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===b,'clickable hint')
+   }
+   action('sidebar');qa('Restore default size',{compactWindow:false});await until(()=>innerWidth>900,'normal welcome window');
+   $('#welcome [data-action=palette]').click();
+   check(!visible()&&$('#command-query')===document.activeElement,'command palette hint');
+   const q=$('#command-query');q.value='тихий старт';q.dispatchEvent(new Event('input'));
+   $('#palette-list .result').click();
+   check(visible()&&activeView()===v,'palette can reopen greeting in empty shell');
+   $('#welcome [data-action=new]').click();
+   const next=activeTab();
+   check(next!==t&&!visible(),'new tab hint');
+   await until(()=>activeView()?.pid&&simple(activeView()),'hint creates shell');
+   action('closeTab');await until(()=>!space().tabs.includes(next),'close hint tab');
+   activate(space(),t);check(!visible(),'switching back does not replay greeting');
+   action('welcome');$('#welcome [data-action=horizontal]').click();
+   check(t.root.axis==='horizontal'&&!visible(),'split hint');
+   await until(()=>activeView()?.pid&&simple(activeView()),'hint split shell');
+   action('close');await until(()=>!t.root.axis,'close temporary pane');
+   action('welcome');check(visible(),'Escape test');
+   document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+   check(!visible(),'Escape dismisses');
+   action('welcome');check(visible(),'paste test');
+   paste(v,'print PASTE_$((6*7))');
+   await until(()=>!visible()&&output(v).includes('print PASTE_'),'pasting hides greeting');
+   v.term.input('\r',true);
+   await until(()=>output(v).includes('PASTE_42')&&simple(v),'paste reaches shell once');
+   action('closeTab');await until(()=>activeView()===original,'return to original');
+   check(activeTab()===first&&original.pid===pid&&history===output(original).trimEnd(),'unmodified original session');
+   qa('PASS welcome buttons, compact layout, manual preview, Escape, paste and session preservation')
+ }
+ async function verifyPreferences(v){
+   const initial={...model.prefs},before=output(v).trimEnd(),count=terminals.size,pid=v.pid;
+   let sent=0;const watcher=v.term.onData(()=>sent++);
+   const field=name=>document.querySelector('[data-setting="'+name+'"]');
+   const sample=$('.sample-code'),undo=$('.restore-look'),body=$('#prefs-page-0');
+   const slider=(name,value)=>{
+     const control=field(name);control.value=value;
+     control.dispatchEvent(new Event('input'));control.dispatchEvent(new Event('change'))
+   };
+   check(undo.disabled&&body.scrollHeight<=body.clientHeight+1,'settings fit default window');
+   check(v.term.options.fontFamily===sample.style.fontFamily||sample.style.fontFamily.includes(initial.font),'preview typeface');
+   field('font').value=initial.font==='Monaco'?'Menlo':'Monaco';field('font').dispatchEvent(new Event('change'));
+   slider('size',18);slider('opacity',48);
+   $('.cursor-options input[value=underline]').click();field('blink').click();
+   check(!undo.disabled&&sample.dataset.cursor==='underline'&&!sample.classList.contains('blinking'),'cursor preview');
+   check(sample.style.fontSize==='18px'&&v.term.options.fontSize===18&&sample.style.fontFamily.includes(field('font').value),'preview resize and font');
+   check(v.term.options.cursorStyle==='underline'&&!v.term.options.cursorBlink,'cursor applied');
+   check(getComputedStyle(sample).getPropertyValue('--glass').trim()==='48%'&&field('opacity').nextElementSibling.textContent==='48%','opacity applied');
+   await capture('settings-edited');
+   $('.cursor-options input[value=block]').click();slider('size',24);
+   check(sample.dataset.cursor==='block'&&v.term.options.cursorStyle==='block'&&sample.scrollWidth<=sample.clientWidth,'block and large type');
+   const tabs=$$('.prefs-tabs button');
+   tabs[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
+   check(!$('.behavior').hidden&&document.activeElement===tabs[1]&&undo.hidden,'keyboard page navigation');
+   field('shortcut').click();field('notify').click();
+   check(!model.prefs.shortcut&&model.prefs.notify,'behavior switches');
+   tabs[0].click();undo.click();
+   check(undo.disabled&&sample.dataset.cursor===initial.cursor&&v.term.options.fontSize===initial.size,'restore preview and terminal');
+   check(!model.prefs.shortcut&&model.prefs.notify,'visual undo leaves behavior alone');
+   tabs[1].click();field('shortcut').click();field('notify').click();
+   check(JSON.stringify(initial)===JSON.stringify(model.prefs),'restore all values');
+   await wait(180);watcher.dispose();
+   check(terminals.size===count&&v.pid===pid&&sent===0,'preview spawned a session or sent input');
+   check(output(v).trimEnd()===before,'preview output changed '+JSON.stringify([before,output(v).trimEnd()]).slice(-560));
+   await capture('settings-behavior');
+   tabs[0].click();
+   qa('Minimum window',{compactWindow:true});await until(()=>innerWidth<700,'compact window');
+   check(body.scrollHeight>body.clientHeight&&$('.prefs-foot').getBoundingClientRect().bottom<=innerHeight,'compact settings scroll');
+   field('blink').scrollIntoView({block:'nearest'});
+   await capture('settings-compact');
+   check(sample.getBoundingClientRect().top>0&&sample.getBoundingClientRect().bottom<body.getBoundingClientRect().top,'preview remains visible');
+   check(field('blink').getBoundingClientRect().bottom<=body.getBoundingClientRect().bottom+1,'last switch reachable');
+   qa('Default window',{compactWindow:false});await until(()=>innerWidth>900,'normal window');
+   body.scrollTop=0;
+   qa('PASS live preview, changes, undo, independent switches, keyboard and compact window')
+ }
+ async function verifyFeatures(v,backend,first){
+   action('pin');check(first.pinned&&space().tabs[0]===first,'pin');
+   check(!$('#tabstrip .pinned .x'),'hidden close button');
+   action('clear');
+   input(v,'print "error: build failed"; sleep 1.5');
+   await until(()=>v.node.querySelector('.error-line.diagnostic')&&v.running,'live diagnostic');
+   await until(()=>v.indicating&&$('#tabstrip .busy'),'busy indicator');
+   action('closeTab');await until(()=>!pendingClose.size,'close check');
+   check(activeTab()===first&&terminals.has(v.n.id),'cancel busy tab close');
+   await capture('running');
+   await until(()=>!v.running&&v.lastResult?.ms>1300,'elapsed');
+   check(v.lastResult.code===0&&!$('#elapsed').hidden,'duration');
+   action('clear');
+   input(v,'git status --short');
+   await until(()=>v.lastResult?.ms<1300&&!v.running,'fast command');
+   input(v,'git switch missing-branch');
+   await until(()=>v.lastResult?.code===128,'exit status');
+   await until(()=>v.node.querySelector('.error-line.diagnostic'),'inline errors');
+   check($('#elapsed').classList.contains('danger')&&output(v).includes('fatal:'),'error preserved');
+   await capture('errors');
+   input(v,'print PREVIOUS_$?');
+   await until(()=>output(v).includes('PREVIOUS_128'),'preserve exit status');
+   action('git');await until(()=>$('#menu .git-file'),'open branch list');
+   $$('#menu .git-tabs button')[1].click();await capture('git-branches');hideMenu();refocus();
+   action('palette');await capture('palette');
+   function searchFor(value){
+     const q=$('#command-query');q.value=value;q.dispatchEvent(new Event('input'));
+     check($('#palette-list .result'),'palette match '+value);
+     return q
+   }
+   function press(input,key){input.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))}
+   const q=searchFor('шрифт');press(q,'ArrowDown');press(q,'Enter');
+   check(document.activeElement.dataset.setting==='size','setting focus');dismiss();
+   action('palette');press(searchFor('уведомления'),'Enter');
+   check(document.activeElement.dataset.setting==='notify'&&!$('.behavior').hidden,'jump to behavior setting');
+   $('.prefs-foot .primary').click();check($('#shade').hidden,'Done closes preferences');
+   action('palette');press(searchFor('проект общие'),'Enter');check(space().id==='general','project jump');
+   action('palette');press(searchFor('tab app'),'Enter');check(space()===backend&&activeView()===v,'tab jump by path');
+   action('palette');press(searchFor('duplicate'),'Enter');
+   const duplicate=activeTab(),copy=activeView();
+   await until(()=>copy.pid&&copy.n.cwd===home+'/app','duplicated folder');
+   input(copy,'sleep 1.2 &');
+   await until(()=>copy.lastResult?.code===0,'background command');
+   action('closeTab');await until(()=>!pendingClose.size,'background close response');
+   check(space().tabs.includes(duplicate),'background job close cancelled');
+   await wait(1430);
+   action('closeTab');await until(()=>!space().tabs.includes(duplicate),'close after background exit');
+   activate(backend,first);
+   $('.tab.active').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:240,clientY:45,cancelable:true}));
+   await capture('tab-menu');hideMenu();refocus();
+   qa('PASS pins, job warnings, error markers, timing, palette search and keyboard navigation');
+ }
+ async function verifyBlocks(original,simple){
+   const style=()=>document.documentElement.dataset.blockStyle;
+   check(model.prefs.blockStyle==='line'&&style()==='line','default command block style');
+   addTab(home+'/app');
+   const v=activeView(),pid=()=>v.pid;
+   await until(()=>pid()&&simple(v),'blocks test shell');
+   const shellID=pid(),blocks=()=>Array.from(v.node.querySelectorAll('.command-block'));
+   const selectStyle=key=>$('.block-options input[value='+key+']').click();
+   async function run(cmd){
+     const result=v.lastResult;
+     input(v,cmd);
+     await until(()=>simple(v)&&v.lastResult!==result,'command finished '+cmd);
+   }
+   await changeSystem('dark');
+   await run('git status -sb');
+   await run('git diff --cached --stat');
+   await run('git switch staging');
+   await until(()=>blocks().length===3,'three tracked command markers');
+   check(blocks()[2].classList.contains('failed')&&blocks()[2].textContent.includes('128'),'exit status at command');
+   const raw=output(v),guide=blocks()[0].querySelector('.cb-guide');
+   check(getComputedStyle(guide).display!=='none'&&guide.getBoundingClientRect().height>12,'line visible');
+   const mid=blocks()[1];
+   function checkGutter(block){
+     const r=block.getBoundingClientRect(),h=block.querySelector('.cb-head');
+     const arrow=Array.from(v.node.querySelectorAll('.prompt-arrow')).map(n=>n.getBoundingClientRect()).find(x=>Math.abs(x.top-r.top)<1);
+     check(arrow&&arrow.right<r.left,'separate prompt gutter '+JSON.stringify([r.top,r.left,...Array.from(v.node.querySelectorAll('.prompt-arrow'),a=>a.getBoundingClientRect().top)]));
+     const rule=block.querySelector('.cb-guide').getBoundingClientRect();
+     check(Math.abs((rule.left+rule.right)-(arrow.left+arrow.right))<=1,'arrow and guide on one axis');
+     check(Math.abs(rule.top-h.getBoundingClientRect().bottom-2)<1,'guide starts below command');
+     check(getComputedStyle(h,'::before').boxShadow==='none','no second line on selection');
+     const btn=h.querySelector('.cb-disclosure').getBoundingClientRect();
+     if(btn.width)check(btn.left>r.left+r.width/2&&btn.right<=r.right,'disclosure lives with right-hand tools')
+   }
+   const rect=mid.getBoundingClientRect();
+   v.node.dispatchEvent(new PointerEvent('pointermove',{clientX:rect.left+6,clientY:rect.top+9}));
+   check(mid.classList.contains('over'),'hover output highlights block');
+   await capture('blocks-line');
+   checkGutter(mid);
+   v.node.dispatchEvent(new PointerEvent('pointerleave'));
+   preferences('blockStyle');
+   check(document.activeElement.dataset.setting==='blockStyle'&&$('.block-options input:checked').value==='line','jump to block setting');
+   selectStyle('section');check(style()==='section'&&getComputedStyle(guide).display==='none','instant style');
+   await capture('blocks-setting');
+   $('.restore-look').click();
+   check(style()==='line'&&$('.block-options input:checked').value==='line','restore command block style');
+   selectStyle('section');dismiss();
+   check(style()==='section'&&v.pid===shellID&&raw===output(v),'no restart or output mutation');
+   await capture('blocks-section');
+   await changeSystem('light');await capture('blocks-section-light');
+   action('blockPrev');await until(()=>blocks()[2].classList.contains('selected'),'jump last command');
+   action('blockPrev');await until(()=>mid.classList.contains('selected'),'previous command');
+   const text=v.blocks.copy();
+   check(text.includes('README.md')&&text.includes('insertion')&&!text.includes('git diff')&&!text.includes('❯')&&!text.includes('fatal:'),'copy only output '+JSON.stringify(text));
+   $('#toast').hidden=true;
+   mid.querySelector('.cb-disclosure').click();
+   await until(()=>v.blocks.reviewing&&mid.classList.contains('folded'),'collapse output');
+   check(!v.node.querySelector('.review-sheet').textContent.includes('insertion')&&raw===output(v),'fold preserves terminal');
+   await capture('blocks-folded');
+   action('blockNext');await until(()=>blocks()[2].classList.contains('selected'),'next command');
+   action('blockToggle');await until(()=>v.node.querySelectorAll('.command-block.folded').length===2,'second fold');
+   action('blockExpand');await until(()=>!v.blocks.reviewing,'restore unfolded');
+   blocks()[0].querySelector('.cb-reuse').click();
+   await until(()=>currentLine(v)==='git status -sb','insert command');
+   check(v.lastResult.code===128&&!v.running,'reuse does not execute');
+   v.term.input('\x15',true);await until(()=>simple(v),'clear reused input');
+   action('blockPrev');action('blockToggle');
+   check(v.blocks.reviewing,'fold before typing');
+   v.term.input('p',true);
+   await until(()=>{
+     // zsh-autosuggestions can show a completion to the right of the cursor.
+     const b=v.term.buffer.active;
+     return !v.blocks.reviewing&&b.cursorX===1&&b.getLine(b.baseY+b.cursorY)?.translateToString(true,0,b.cursorX)==='p'
+   },'first typed key preserved');
+   input(v,'rint test_$((42*2))');await until(()=>simple(v)&&output(v).includes('test_84'),'interactive after folding');
+   action('clear');check(!v.blocks.available&&!blocks().length,'clear removes blocks');
+   preferences('blockStyle');selectStyle('line');dismiss();await changeSystem('dark');
+   await run('pwd');await run('ls -la');
+   await until(()=>blocks().length===2,'two commands for gutter check');
+   const listing=blocks()[1],pos=listing.getBoundingClientRect();
+   const promptClick=()=>v.node.dispatchEvent(new MouseEvent('click',{clientX:pos.left-12,clientY:pos.top+8,detail:1}));
+   promptClick();await until(()=>listing.classList.contains('folded'),'prompt folds output');
+   promptClick();await until(()=>!v.blocks.reviewing&&listing.classList.contains('selected'),'prompt restores output');
+   v.node.dispatchEvent(new PointerEvent('pointermove',{clientX:pos.left-10,clientY:pos.top+8}));
+   await capture('blocks-selected');
+   checkGutter(listing);
+   v.node.dispatchEvent(new PointerEvent('pointerleave'));
+   action('clear');
+   await run('print -r -- '+('a'.repeat(135)));
+   await until(()=>blocks().length===1,'wrapped command');
+   await capture('wrapped');checkGutter(blocks()[0]);
+   check(v.blocks.copy()==='a'.repeat(135),'soft line wraps joined on copy');
+   $('#toast').hidden=true;
+   await run('true');
+   await until(()=>blocks().length===2,'empty output command');
+   check(!blocks()[1].classList.contains('has-result'),'no disclosure on empty command');
+   await changeSystem('light');
+   action('closeTab');await until(()=>activeView()===original,'return after block QA');
+   preferences('blockStyle');selectStyle('line');dismiss();
+   qa('PASS Line and Section, live preview, hover, undo, folding, copy, navigation, reuse, wrapped commands and clear')
+ }
+ async function verifySpaceEditor(v){
+   const pid=v.pid,groups=model.spaces.length;
+   const form=$('#dialog');
+   action('space');
+   check(form.classList.contains('space-editor')&&document.activeElement===$('#dialog input'),'workspace initial focus');
+   await capture('new-space-dark');
+   form.requestSubmit();
+   check(!$('#space-error').hidden&&$('#dialog input').getAttribute('aria-invalid')==='true','empty name validation');
+   $('.selectfolder').click();
+   window.tiny('picked',{token:folderCallback.id,path:home+'/Projects/Backend'});
+   check($('#dialog input').value==='Backend'&&$('#space-error').hidden,'folder as name');
+   $('[title="Сервер"]').click();$('[title="Сирень"]').click();
+   check($('.space-preview path').getAttribute('d')===symbols.server&&$('.space-colors [aria-checked=true]').title==='Сирень','live preview');
+   await capture('new-space-preview');
+   await changeSystem('light');
+   await capture('new-space-light');
+   check(getComputedStyle($('.space-preview svg')).color===getComputedStyle($('.space-colors [aria-checked=true] .dot')).backgroundColor,'live appearance in editor');
+   $('.overrides').open=true;
+   qa('Short workspace editor',{compactWindow:true});await until(()=>innerWidth<700,'compact editor');
+   await capture('new-space-compact');
+   check($('.end').getBoundingClientRect().bottom<=innerHeight&&form.scrollWidth<=form.clientWidth+1,'compact editor actions');
+   check($('.overrides small').getBoundingClientRect().bottom<=$('.end').getBoundingClientRect().top,'project settings visible above actions');
+   $('#dialog input').value='';form.requestSubmit();
+   check(!$('.overrides').open&&document.activeElement===$('#dialog input')&&!$('#space-error').hidden,'return to invalid field from compact project options');
+   dismiss();qa('Restore window',{compactWindow:false});await until(()=>innerWidth>900,'normal editor');
+   check(model.spaces.length===groups,'cancel workspace');
+   preferences('language');$('.languages [value=en]').click();
+   check(document.documentElement.lang==='en'&&$('#modalName').textContent==='Settings'&&$('#create').textContent==='Create Workspace','English chrome');
+   qa('English menus',{language:'en'});
+   await capture('language-en');dismiss();
+   check($('#general .label').textContent==='General'&&spaceLabel({id:'mine',name:'Общие'})==='Общие','user names stay intact');
+   action('space');$('#dialog input').value='General';form.requestSubmit();
+   check($('#space-error').textContent==='This name is already in use','localized duplicate name');
+   $('#dialog input').value='Website';$('#dialog input').oninput();$('[title="Code"]').click();$('[title="Mint"]').click();
+   $('.overrides').open=true;
+   check(!/[а-яё]/i.test(form.textContent),'English workspace labels');
+   await capture('new-space-en');dismiss();
+   historyPanel();check($('#history-query').placeholder==='Search commands and output','English history');dismiss();
+   preferences('mode');check(!/[а-яё]/i.test($('#prefs-page-0').textContent+$('#prefs-page-1').textContent),'English preferences');dismiss();
+   check(duration(1250)==='1.2 s'&&$('.cb-copy')?.title==='Copy Output','English duration and live block controls');
+   check(!paletteEntries().some(item=>/[а-яё]/i.test(item.name+item.group)),'English command palette');
+   action('palette');check($$('.result').some(row=>row.textContent==='Language'),'English palette settings');dismiss();
+   await changeSystem('dark');
+   preferences('language');$('.languages [value=ru]').click();
+   check($('#create').textContent==='Создать пространство'&&$('#modalName').textContent==='Настройки','Russian restored');
+   await capture('language-ru');dismiss();
+   check(v.pid===pid&&activeView()===v,'language keeps PTY');
+   qa('PASS workspace preview, validation, compact layout, live language, menus and unchanged sessions',{language:'ru'})
+ }
+ async function verifyTwenty(original,simple){
+   await changeSystem('dark');
+   addTab(home+'/app');
+   const left=activeView(),t=activeTab(),s=space(),started=space().tabs.length;
+   await until(()=>left.pid&&simple(left),'v2 ready');
+   const run=async(v,cmd)=>{
+     const last=v.lastResult;
+     input(v,cmd);await until(()=>simple(v)&&v.lastResult!==last,'v2 finish '+cmd)
+   };
+   await run(left,'git status -sb');
+   await run(left,'git diff --cached --stat');
+   await run(left,'git switch release');
+   await run(left,'sleep 1.05; print Build_$((20*21))');
+   const pid=left.pid;
+   action('vertical');const right=activeView();
+   await until(()=>right.pid&&simple(right),'second pane');
+   await run(right,'print README.md:1:3');
+   const link=linksAt(right,2).find(x=>x.text==='README.md:1:3');
+   check(!!link,'file hyperlink in output');
+   check(pathInfo('src/main.swift:42:2').line===42,'parse location');
+   link.activate({metaKey:true,preventDefault(){},stopPropagation(){}});
+   await until(()=>$('.target-line')?.textContent.includes('# yatt'),'native resolution at exact line');dismiss();
+   const preview=await fileAction('preview','README.md',{base:home+'/app'});
+   check(preview.kind==='preview'&&preview.path===home+'/app/README.md','Quick Look receives and releases a local file');
+   const miss=await fileAction('open','not-here.txt',{base:home+'/app'});
+   check(!!miss.error,'missing file');
+   $('#cwd').click();await until(()=>$('.file-items .result'),'file browser');
+   check(!$('.file-items').textContent.includes('.git'),'hidden by default');
+   $('.browser-path > button:last-child').click();await until(()=>$('.file-items').textContent.includes('.git'),'show dotfiles');
+   await capture('files');dismiss();
+   action('new');const temp=activeTab(),extra=activeView();
+   await until(()=>extra.pid&&simple(extra),'another tab');
+   await run(extra,'git -C app log --oneline -3');
+   action('history');await until(()=>$$('.history-item').length>=6,'history across tabs');
+   const query=$('#history-query');
+   function search(value){query.value=value;query.dispatchEvent(new Event('input'))}
+   search('git');await until(()=>$$('.history-item').length>=4,'command search');await capture('history');
+   search('Build_420');await until(()=>$('.history-output mark')?.textContent==='Build_420','match in output');
+   check($$('.history-item').length===1,'output-only match');
+   search('');$('.history-filters button:nth-of-type(3)').click();
+   await until(()=>$('.history-list').textContent.includes('git switch release'),'error filter');
+   check(!$('.history-list').textContent.includes('git status -sb'),'successful command excluded');
+   $('.history-filters button:nth-of-type(3)').click();
+   const clock=$('#history-time');clock.value='1000';clock.onchange();
+   await until(()=>$('.history-list').textContent.includes('sleep 1.05'),'duration filter');
+   check(!$('.history-list').textContent.includes('git status -sb'),'duration removes fast commands');
+   clock.value='0';clock.onchange();search('git diff --cached');
+   await until(()=>$('.save-star'),'save favorite');
+   $('.save-star').click();
+   $('.history-detail input').value='Проверить индекс';$('.history-detail .primary').click();
+   check(model.favorites[0]?.cmd==='git diff --cached --stat','favorite stores explicit command');
+   $('.history-detail .primary').click();await until(()=>activeView()===left&&left.node.querySelector('.command-block.selected'),'jump to other tab and pane');
+   check(!JSON.stringify(model).includes('Build_420'),'no saved output');
+   action('favorites');await capture('favorites');$('.history-detail .primary').click();
+   await until(()=>currentLine(left)==='git diff --cached --stat','insert favorite');
+   check(left.pid===pid&&!left.running,'favorite never runs');
+   left.term.input('\x15',true);await until(()=>simple(left),'empty prompt');
+   action('templates');$('#dialog input').value='Разработка';$('#dialog').requestSubmit();
+   check(model.templates[0]?.tabs.length===started+1,'template copied layout');await capture('templates');
+   $('.template-row .choice').click();await until(()=>activeTab()!==t&&activeView()?.pid&&simple(activeView()),'apply template');
+   check(activeTab().root.axis==='vertical'&&activeView().pid!==pid&&!output(activeView()).includes('Build_420'),'restored fresh split');
+   const clones=space().tabs.slice(started+1);
+   requestClose(clones);await until(()=>space().tabs.length===started+1,'close clones');
+   activate(s,temp);action('closeTab');await until(()=>space().tabs.length===started,'close history tab');
+   activate(s,t);
+   editSpace(s);$('.overrides').open=true;const style=$('[data-override=blockStyle]');style.value='section';
+   $('[data-override=fetchMode]').value='mini';
+   await capture('project');$('#dialog').requestSubmit();
+   check(model.prefs.blockStyle==='line'&&document.documentElement.dataset.blockStyle==='section','project overrides global style');
+   action('new');const configured=activeView();
+   await until(()=>simple(configured)&&output(configured).includes('GB free'),'per-project startup');
+   action('closeTab');await until(()=>activeTab()===t,'return after project startup');
+   editSpace(s);$('[data-override=blockStyle]').value='';$('[data-override=fetchMode]').value='';$('#dialog').requestSubmit();
+   check(document.documentElement.dataset.blockStyle==='line','inherit global style');
+   preferences('status');const toggle=$('[data-status=shell]');toggle.click();
+   check(getComputedStyle($('#shell')).display==='none','hide status');await capture('interface');
+   toggle.click();dismiss();
+   setSidebar(true);
+   action('float');await until(()=>!$('#unfloat').hidden&&innerWidth<=820,'native floating window');
+   check($('.tab.active').getBoundingClientRect().left>=90,'floating traffic light clearance');
+   await capture('floating');$('#unfloat').click();await until(()=>$('#unfloat').hidden&&innerWidth>900,'restore frame');
+   check(model.rail&&getComputedStyle($('#rail')).display!=='none','sidebar restored');
+   setSidebar(false);
+   check(left.pid===pid&&right.pid,'floating keeps both sessions');
+   action('closeTab');await until(()=>activeView()===original,'return after 2.0 QA');
+   await changeSystem('light');
+   qa('PASS History, favorites, paths and preview routing, template clones, project settings, native float, status bar')
+ }
+ async function verifyGitDetail(v){
+   check($('#branch').title.includes('outgoing'),'latest commit on hover');
+   const open=async()=>{action('git');await until(()=>$('#menu .git-file'),'open Git menu')};
+   await open();
+   $$('#menu .git-file').find(x=>x.textContent.includes('README.md')).click();
+   await until(()=>$('.patch .addition')?.textContent.includes('# yatt'),'staged diff');
+   await capture('diff');dismiss();
+   await open();$$('#menu .git-tabs button')[2].click();
+   check($$('.git-record').length>=2,'commit list');await capture('commits');
+   $('.git-record').click();
+   await until(()=>$('.patch')?.textContent.includes('Нет текстовых изменений'),'empty commit inspection');dismiss();
+   await open();$$('#menu .git-file').find(x=>x.textContent.includes('main.swift')).click();
+   await until(()=>$('.patch')?.textContent.includes('Новый файл'),'untracked diff');dismiss();
+   await open();$$('#menu .git-tabs button')[3].click();
+   check($('.git-record')?.textContent.includes('Draft UI'),'stash list');$('.git-record').click();
+   await until(()=>$('.patch .addition')?.textContent.includes('draft change'),'stash diff');
+   await capture('stash');dismiss();
+   check(v.git?.count===2,'diff does not mutate status');
+   qa('PASS Git diff, log, latest commit and stash');
+
+ }
+ async function run(){
+   await until(()=>ready&&activeView()?.pid,'boot');
+   const v=activeView();await wait(450);
+   const simple=view=>view.blocks.emptyPrompt()&&!output(view).includes('THEME_RIGHT');
+   await until(()=>simple(v),'single-line prompt on launch');
+   checkAppearance();
+   if(model.spaces.length>1){
+     check(!welcomeView&&$('#welcome').inert&&!$('#welcome').classList.contains('visible'),'welcome is first launch only');
+     check(model.prefs.mode==='dark','persist Dark');
+     check(model.prefs.language==='en'&&document.documentElement.lang==='en'&&$('#settings').textContent==='Settings','persist English');
+     qa('PASS English on relaunch',{language:'en'});
+     check(model.templates[0]?.name==='Разработка'&&model.favorites[0]?.name==='Проверить индекс','persist favorites and templates');
+     check(model.prefs.blockStyle==='section'&&document.documentElement.dataset.blockStyle==='section','persist Section');
+     check(space().name==='Backend'&&model.rail,'last workspace');
+     check(space().tabs.length===2&&space().color===4&&space().icon==='server','saved tabs');
+     check(space().tabs[0].pinned&&$('#tabstrip .pinned'),'pinned persisted');
+     check(activeTab().root.axis==='horizontal'&&leaves(activeTab().root).length===2,'split restore');
+     check(activeLeaf().cwd===home+'/app','cwd restore '+activeLeaf().cwd);
+     check(!output(v).includes('SEQUENCE_'),'command replay');
+     input(v,'pwd; print resumed_$((6*7))');
+     await until(()=>output(v).includes('resumed_42'),'restored PTY');
+     removeSpace(space());$('#dialog').requestSubmit();
+     check(model.spaces.length===1&&space().tabs.length===2,'remove transfers');
+     const prev=activeView().pid;action('vertical');await until(()=>activeView()?.pid,'new child');
+     const child=activeView();input(child,'exit');await until(()=>child.exited,'shell exit');
+     child.term.input('\r',true);await until(()=>!child.exited&&child.pid,'restart');
+     action('close');await until(()=>leaves(activeTab().root).length===2,'pane close');
+     check(leaves(activeTab().root).some(n=>terminals.get(n.id).pid===prev),'other pane survives');
+     qa('PASS restore, no replay, remove, child exit and close',{exit:0});return;
+   }
+   check(!model.rail&&space().name==='Общие'&&space().tabs.length===1,'first launch');
+   check(model.prefs.mode==='system','default to System');
+   await changeSystem('light');
+   await capture('initial');
+   await changeSystem('dark');
+   await capture('initial-dark');
+   await changeSystem('light');
+   check(welcomeView===v&&!$('#welcome').inert&&$$('#welcome button').length===3,'first-run welcome');
+   check(document.title==='yatt'&&$('#welcome h1').textContent==='Yet Another Tiny Terminal','yatt title and full welcome name');
+   check(!output(v).includes('Yet Another Tiny Terminal')&&!output(v).includes('Новая вкладка')&&v.term.buffer.active.cursorY===0,'no welcome in scrollback');
+   v.term.input('t',true);
+   check(!welcomeView&&$('#welcome').inert,'first character hides greeting');
+   await until(()=>currentLine(v)==='t','first character reaches zsh');
+   await capture('welcome-typing');
+   input(v,'t_alias');
+   await until(()=>output(v).includes('env:profile:rc:login')&&simple(v),'zsh startup order, alias and prompt after input');
+   const autoSuggest=output(v).includes('autosuggest=1');
+   await verifyWelcome(v,simple);
+   input(v,'export TT_TEST=123; print SHELL_$$ $TERM_PROGRAM; stty size');
+   await until(()=>output(v).includes('SHELL_'+v.pid),'shell PID '+v.pid+' '+output(v).slice(-200));
+   check(output(v).includes(v.term.rows+' '+v.term.cols),'TTY geometry');
+   check(output(v).includes('SHELL_'+v.pid+' yatt'),'zsh TERM_PROGRAM');
+   action('clear');
+   const markCount=()=>Array.from(v.node.querySelectorAll('.frost-mark')).filter(el=>el.getBoundingClientRect().height>0).length;
+   await until(()=>!markCount(),'welcome cleared');
+   input(v,'yattfetch');
+   await until(()=>output(v).includes('macOS')&&simple(v),'yattfetch '+output(v).slice(-220));
+   await until(()=>markCount()===1,'yattfetch Frost mark');
+   check(window.qaVersion&&output(v).includes('yatt '+window.qaVersion)&&!output(v).includes('Tiny Terminal'),'yattfetch name');
+   const meters=()=>Array.from(v.node.querySelectorAll('.fetch-meter')).filter(el=>el.getBoundingClientRect().height>0);
+   const gauges=output(v).includes('Battery')?3:2;
+   await until(()=>meters().length===gauges,'Horizon gauges');
+   check(output(v).includes('RAM')&&output(v).includes('SSD free')&&!output(v).includes('██'),'Horizon metrics only');
+   check(meters().every(m=>m.children.length===24&&m.getBoundingClientRect().width>100),'24 segments');
+   check(!output(v).includes('┌────')&&!output(v).includes('❯_'),'no old computer');
+   await capture('fetch-light');
+   await changeSystem('dark');
+   await capture('fetch-dark');
+   const arrow=v.node.querySelector('.prompt-arrow');
+   check(arrow,'styled compact arrow');
+   const art=getComputedStyle(arrow,'::before');
+   check(art.width===art.height&&parseFloat(art.width)>=10&&art.clipPath.includes('polygon'),'square prompt');
+   check(v.term.buffer.active.cursorX===0,'prompt leaves the first cell for input');
+   const axis=n=>{const box=n.getBoundingClientRect();return (box.left+box.right)/2};
+   const guide=v.node.querySelector('.cb-guide'),arrows=Array.from(v.node.querySelectorAll('.prompt-arrow'));
+   check(arrows.length>=2&&arrows.every(a=>Math.abs(axis(a)-axis(guide))<=.5),'prompt centers align with guide');
+   const column=v.host.querySelector('.xterm-screen').getBoundingClientRect().left;
+   check(Math.abs(v.node.querySelector('.frost-mark').getBoundingClientRect().left-column)<1&&
+     Math.abs(v.node.querySelector('.cb-head').getBoundingClientRect().left-column)<1&&
+     v.term.buffer.active.getLine(0).translateToString(true)==='yattfetch','command and output share the first column');
+   qa('PASS shared prompt/guide axis and command/fetch axis');
+   check(getComputedStyle(v.node.querySelector('.frost-mark')).filter.includes('invert'),'dark mark');
+   action('clear');
+   input(v,'pwd');await until(()=>simple(v)&&v.blocks.entries().at(-1)?.output().trim()===home,'pwd before fetch');
+   input(v,'yattfetch --full');
+   await until(()=>output(v).includes('Darwin')&&simple(v)&&meters().length===gauges,'full output');
+   await capture('fetch-full');
+   const row=v.node.querySelector('.xterm-rows').firstElementChild.getBoundingClientRect().height;
+   const marks=Array.from(v.node.querySelectorAll('.prompt-arrow'));
+   check(v.term.options.lineHeight===1.34&&row>=v.term.options.fontSize*1.3,'spacious rows');
+   check(marks.length>=3&&marks.every(n=>Math.abs(axis(n)-axis(v.node.querySelector('.cb-guide')))<.6),'shared gutter after spacing');
+   check(Math.abs(meters()[0].getBoundingClientRect().height-row*.55)<1,'gauge height');
+   qa('PASS pwd and yattfetch --full with '+row+' pt rows and '+v.term.options.fontSize+' pt type');
+   await verifySpaceEditor(v);
+   action('clear');
+   input(v,'yattfetch --mini');
+   await until(()=>output(v).includes('GB free')&&simple(v)&&!meters().length&&markCount()===1,'mini output');
+   check(!output(v).includes('macOS')&&v.term.buffer.active.cursorY===2,'one line mini');
+   await capture('fetch-mini');
+   await changeSystem('light');
+   input(v,'tinyfetch');
+   await until(()=>markCount()===2&&simple(v),'legacy tinyfetch command');
+   action('clear');await until(()=>!markCount(),'cleared tinyfetch');
+   input(v,'TINY_TERMINAL_MARK=1 tinyfetch');
+   await until(()=>output(v).includes('SSD free')&&simple(v),'text fallback');
+   check(!markCount()&&!meters().length&&output(v).includes('==='),'text fallback on previous renderer');
+   await capture('fetch-text');
+   action('clear');
+   check(model.prefs.fetchMode==='off','new tab summary disabled by default');
+   function autoFetch(mode){
+     preferences('fetchMode');
+     const select=$('[data-setting=fetchMode]');
+     check(select===document.activeElement&&!$('.behavior').hidden,'jump to yattfetch setting');
+     select.value=mode;select.dispatchEvent(new Event('change'));dismiss()
+   }
+   autoFetch('normal');
+   action('new');
+   const auto=activeView();
+   await until(()=>simple(auto)&&output(auto).includes('SSD free'),'automatic yattfetch');
+   check(!output(auto).includes('yattfetch')&&!auto.lastResult,'startup outside command history');
+   input(auto,'print "start_$((1+2))"');
+   await until(()=>output(auto).includes('start_3')&&simple(auto),'input after autostart');
+   check(output(auto).split('SSD free').length===2,'summary once');
+   action('horizontal');
+   const narrow=activeView();
+   await until(()=>narrow.pid&&narrow.term.cols<60&&simple(narrow),'narrow shell');
+   check(!output(narrow).includes('SSD free'),'no automatic summary on split');
+   input(narrow,'yattfetch');
+   await until(()=>output(narrow).includes('SSD free')&&simple(narrow),'stacked metrics');
+   await capture('fetch-split');
+   check(narrow.node.querySelectorAll('.fetch-meter').length===gauges,'stacked meters');
+   if(gauges===3){
+     const folded=()=>auto.node.querySelector('.fetch-fold:not([hidden])');
+     check(folded()?.children.length===3,'existing Horizon table reflows '+JSON.stringify(output(auto).split('start_')[0]));
+     auto.term.selectAll();
+     check(auto.term.getSelection().includes('SSD free')&&auto.term.getSelection().includes('Battery'),'copy original text');
+     auto.term.clearSelection();
+     await until(folded,'restore folded view after selection')
+   }
+   action('close');await until(()=>activeView()===auto&&auto.term.cols>80,'return to normal pane');
+   await wait(120);
+   check(!auto.node.querySelector('.fetch-fold:not([hidden]),.fetch-folded'),'restore original wide layout');
+   action('closeTab');await until(()=>activeView()===v,'close test tab');
+   for(const mode of ['mini','full']){
+     autoFetch(mode);action('new');
+     const extra=activeView();
+     await until(()=>simple(extra)&&output(extra).includes(mode==='mini'?'GB free':'Darwin'),'autostart '+mode);
+     check(!output(extra).includes('yattfetch')&&!extra.lastResult,'no command injected');
+     action('closeTab');await until(()=>activeView()===v,'close '+mode+' tab')
+   }
+   autoFetch('off');
+   await verifyBlocks(v,simple);
+   await verifyTwenty(v,simple);
+   qa('PASS Horizon default, mini, full, split, yattfetch on new tab, tinyfetch, themes, text fallback');
+   input(v,'print "Проверка $((21+21))"; print "\\e[32mколір\\e[0m"');
+   await until(()=>output(v).includes('Проверка 42'),'unicode');
+   await capture('tabs');
+   const pid=v.pid,first=activeTab();
+   action('prefs');
+   check($$('.appearance label').map(label=>label.textContent).join(',')==='Dark,Light,System','three appearance labels');
+   check($('.appearance input:checked')?.value==='system','System selected');
+   for(const [old,expected] of [['auto','system'],['frost','system'],['frost-dark','dark'],['frost-light','light'],['light','light'],['dark','dark'],['system','system'],[null,'system']]){
+     check(appearanceMode(old)===expected,'appearance migration '+old)
+   }
+   await capture('settings-system');
+   await verifyPreferences(v);
+   selectMode('light');checkAppearance(true);
+   await capture('settings');
+   selectMode('dark');checkAppearance(false);
+   await capture('settings-dark');
+   $$('.prefs-tabs button')[1].click();await capture('settings-behavior-dark');$$('.prefs-tabs button')[0].click();
+   selectMode('system');
+   await changeSystem('dark');await changeSystem('light');
+   qa('PASS Dark, Light, System controls, saved mode migration and macOS appearance changes');
+   selectMode('light');checkAppearance(true);
+   check(v.pid===pid&&output(v).includes('Проверка 42'),'switch preserves shell and history');
+   $$('.prefs-tabs button')[1].click();
+   const theme=$('[data-setting=shellTheme]');
+   check(!theme.checked,'theme off by default');
+   theme.click();dismiss();action('new');
+   await until(()=>activeView().pid&&activeView().pid!==pid,'2nd shell');
+   const second=activeTab(),pid2=activeView().pid;
+   await until(()=>output(activeView()).includes('TestTheme>')&&output(activeView()).includes('THEME_RIGHT'),'user theme enabled');
+   check(!activeView().node.querySelector('.prompt-arrow'),'custom theme keeps its own prompt');
+   preferences('shellTheme');$('[data-setting=shellTheme]').click();dismiss();
+   check(v.pid===pid&&simple(v)&&activeView().pid===pid2,'theme switch preserves sessions');
+   qa('PASS theme preference, zsh startup files, alias and existing shells');
+   const ctrl=$('#tabstrip .tab button');
+   ctrl.dispatchEvent(new MouseEvent('click',{metaKey:true,bubbles:true}));
+   check(selected.size===2,'multi-select');
+   input(v,'sleep 1; print "SEQUENCE_$TT_TEST/$$"');
+   ctrl.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:130,clientY:45,cancelable:true}));
+   const create=[...$('#menu').children].find(b=>b.textContent.includes('Создать пространство из'));
+   check(create,'context menu');create.click();$('#dialog input').value='Backend';
+   $('#dialog [title="Сервер"]').click();$('#dialog [title="Коралл"]').click();$('#dialog').requestSubmit();
+   const backend=space();
+   check(model.rail&&backend.name==='Backend'&&backend.tabs.length===2&&model.spaces[0].tabs.length===0,'project');
+   activate(model.spaces[0]);await until(()=>output(v).includes('SEQUENCE_123/'+pid),'background execution');
+   activate(backend,first);check(activeView().pid===pid,'PID changed');
+   post('qa',{text:'PASS PID '+pid+' across multi-tab transfer, background process, resize and unicode'});
+   action('switch');check(document.activeElement.textContent.includes('Общие'),'focus most recent workspace');dismiss();
+   action('previousSpace');check(space().id==='general','previous space');
+   action('previousSpace');check(space()===backend&&activeView().pid===pid,'return to workspace without restarting');
+   function dragTab(from,to){
+     const dt=new DataTransfer();
+     const fire=(type,target)=>target.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,dataTransfer:dt}));
+     fire('dragstart',from);fire('dragover',to);fire('drop',to);fire('dragend',from)
+   }
+   dragTab($('.tab.active'),$('#general .row'));check(space().id==='general'&&activeView().pid===pid,'drag back');
+   dragTab($('.tab.active'),$('#spaces .row'));check(space()===backend&&activeView().pid===pid&&terminals.get(second.root.id).pid===pid2,'drag again');
+   dragTab($('.tab.active'),$('.tab'));check(space().tabs[0].id===first.id,'drag order');
+   input(v,'cd app; print HERE_$PWD');
+   await until(()=>v.n.cwd===home+'/app','cwd '+v.n.cwd+' '+output(v).slice(-150));
+   await until(()=>v.branch==='test-main','Git status '+v.branch);
+   action('clear');
+   input(v,'git status --short --branch');
+   await until(()=>output(v).includes('?? main.swift')&&simple(v),'Git fixture');
+   await until(()=>v.git?.count===2,'real Git file count');
+   check(v.git.ahead===1&&v.git.behind===1&&v.git.upstream==='upstream','local ahead/behind '+JSON.stringify(v.git));
+   check($('#tracking').textContent==='↑1 ↓1','branch counters');
+   await verifyGitDetail(v);
+   $('#branch').click();
+   await until(()=>$('#menu .git-file')&&$$('#menu .git-file').length===2,'changes panel');
+   await capture('git-changes');
+   $$('#menu .git-tabs button')[1].click();
+   $$('#menu .git-list button').find(b=>b.textContent==='upstream').click();
+   $('#menu .primary').click();
+   await until(()=>$('#menu .git-note.danger')&&!v.switching,'conflicting checkout blocked');
+   check(v.branch==='test-main'&&v.git.count===2,'conflicting checkout leaves worktree intact');
+   const preview=$$('#menu .git-list button').find(b=>b.textContent==='preview');
+   check(preview,'local branches');preview.click();
+   check(v.branch==='test-main'&&$('#menu .primary'),'switch confirmation');
+   $('#menu .primary').click();
+   await until(()=>v.branch==='preview'&&!gitDialog,'git switch preview');
+   check(v.git.count===2,'preserve working tree');
+   action('git');await until(()=>$('#menu .git-file'),'second Git menu');
+   $$('#menu .git-tabs button')[1].click();
+   $$('#menu .git-list button').find(b=>b.textContent==='test-main').click();
+   $('#menu .primary').click();
+   await until(()=>v.branch==='test-main'&&v.git?.ahead===1&&!gitDialog,'switch back');
+   qa('PASS Git counters, changes, conflict rejection, local switch confirmation, preserved edits');
+   $('#toast').hidden=true;
+   action('clear');
+   const statusCmd='git status --short --branch';
+   input(v,statusCmd);
+   await until(()=>output(v).includes('?? main.swift')&&simple(v),'Git ANSI');
+   if(autoSuggest){
+     v.term.input('git st',true);
+     await until(()=>output(v).trimEnd().endsWith(statusCmd),'history suggestion');
+     const buf=v.term.buffer.active,line=buf.getLine(buf.baseY+buf.cursorY);
+     check(line.getCell(buf.cursorX+1).getFgColor()===8,'suggestion uses bright black');
+     qa('PASS zsh-autosuggestions, history completion in ANSI 8');
+   }
+   await capture('light');
+   const selectFile=async mode=>{
+     const buf=v.term.buffer.active;
+     const row=Array.from({length:buf.length},(_,i)=>i).find(i=>buf.getLine(i).translateToString(true).includes('README.md'));
+     check(row!=null,'file to select');
+     v.term.select(buf.getLine(row).translateToString(true).indexOf('README.md'),row,9);
+     check(v.term.getSelection()==='README.md','selection '+mode);
+     await capture('selection-'+mode);v.term.clearSelection()
+   };
+   await selectFile('light');
+   action('prefs');selectMode('dark');dismiss();checkAppearance(false);
+   await capture('dark');
+   await selectFile('dark');
+   if(autoSuggest){v.term.input('\x15',true);await until(()=>simple(v),'clear pending suggestion')}
+   await verifyFeatures(v,backend,first);
+   action('horizontal');await until(()=>activeView().pid&&activeView().pid!==pid,'split');
+   const other=activeView();
+   await until(()=>simple(other),'new pane respects theme preference');
+   input(other,'print RIGHT_$$; stty size');
+   await until(()=>output(other).includes('RIGHT_'+other.pid),'split output');
+   check(activeLeaf().cwd===home+'/app','split folder');
+   await capture('workspace');
+   const prompts=Array.from(v.node.querySelectorAll('.prompt-arrow'));
+   check(prompts.length>=2&&prompts.every(a=>Math.abs(axis(a)-axis(v.node.querySelector('.cb-guide')))<=.5),'prompt anchors after reflow');
+   action('prefs');selectMode('light');checkAppearance(true);
+   selectMode('dark');checkAppearance(false);
+   selectMode('system');dismiss();
+   await changeSystem('dark');await changeSystem('light');
+   await capture('workspace-light');
+   action('prefs');selectMode('dark');dismiss();checkAppearance(false);
+   check(v.pid===pid&&activeView().pid===other.pid,'appearance keeps pane PIDs');
+   qa('PASS all appearance modes, real Git, split panes and background tab');
+   check(other.node.querySelector('.xterm-rows').textContent.includes('RIGHT_'),'render split');
+   action('sidebar');check(!model.rail,'hide rail');action('sidebar');
+   action('search');$('#query').value='RIGHT_';search(false);check(other.term.hasSelection(),'find');endSearch();
+   paste(other,'first\nsecond');check(!$('#shade').hidden,'paste guard');dismiss();
+   action('zen');check(zen,'zen');action('zen');
+   input(other,'sleep 30');await wait(250);other.term.input(String.fromCharCode(3),true);await wait(200);
+   input(other,'print AFTER_$((7*3))');await until(()=>output(other).includes('AFTER_21'),'Ctrl-C');
+   input(other,'printf "\\e[?1049h"; sleep 0.6; printf "\\e[?1049l"');
+   await until(()=>other.term.buffer.active.type==='alternate','alternate screen');
+   await until(()=>other.term.buffer.active.type==='normal','normal screen');
+   const bulk=terminals.get(second.root.id);
+   input(bulk,'repeat 6000 print background-output-0123456789-abcdefghijklmno; print DONE_$((9*9))');
+   await until(()=>bulk.term.buffer.active.getLine(bulk.term.buffer.active.baseY+bulk.term.buffer.active.cursorY-1)?.translateToString(true).includes('DONE_81'),'flow control');
+   const splitTab=activeTab();
+   activate(backend,second);
+   await until(()=>bulk.node.querySelector('.xterm-rows').textContent.includes('DONE_81'),'redraw on returning to hidden output');
+   activate(backend,splitTab);
+   qa('PASS drag and reorder, hidden shell > 256K, Ctrl-C and alternate screen');
+   action('duplicate');
+   const clone=activeTab();await until(()=>leaves(clone.root).every(n=>terminals.get(n.id)?.pid),'split duplicate');
+   check(clone.root.axis==='horizontal'&&!clone.pinned&&activeLeaf().cwd===home+'/app','split duplicate cwd');
+   action('closeTab');await until(()=>!space().tabs.includes(clone),'close duplicate');
+   action('restore');const reopened=activeTab();
+   await until(()=>activeView()?.pid&&simple(activeView()),'fresh shell after restore');
+   check(reopened!==clone&&reopened.root.axis==='horizontal'&&leaves(reopened.root).length===2,'restore split');
+   check(activeLeaf().cwd===home+'/app'&&!output(activeView()).includes('RIGHT_'),'no repeated commands');
+   action('closeTab');await until(()=>!space().tabs.includes(reopened),'cleanup duplicate');
+   activate(backend,first);
+   qa('PASS duplicate and restore split into fresh PTYs');
+   action('prefs');const sz=$('[data-setting=size]');sz.value=15;sz.oninput();check(v.term.options.fontSize===15,'font');dismiss();
+   preferences('blockStyle');$('.block-options input[value=section]').click();dismiss();
+   preferences('language');$('.languages [value=en]').click();dismiss();
+   await wait(300);save();await wait(300);
+   qa('PASS split, Git branch, settings, search and paste guard',{exit:0})
+ }
+ run().catch(e=>qa('ERROR '+e.message+' '+e.stack,{exit:2}))
+})();

@@ -1,0 +1,9 @@
+#include <stdint.h>
+#include <sys/types.h>
+int tt_start(const char *dir, const char *tools, const char *testhome, int compact, const char *fetch, int cols, int rows, int *fd);
+void tt_size(int fd,int cols,int rows);
+int tt_busy(int fd,pid_t pid);
+int tt_has_jobs(pid_t pid);
+int tt_directory(pid_t pid, char *out, int length);
+int tt_shortcut(void (*action)(void));
+void tt_unbind(void);

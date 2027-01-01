@@ -1,0 +1,18 @@
+.DS_Store
+*.noindex/
+dist/
+*.app/
+*.dmg
+AppIcon.iconset/
+*.xcuserstate
+.env
+.env.*
+*.p12
+*.p8
+*.mobileprovision
+# Local icon studies
+/Arrow*.svg
+/Compact.svg
+/Monitor.svg
+/Noir*.svg
+/White*.svg

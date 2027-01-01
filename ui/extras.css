@@ -1,0 +1,176 @@
+/* Shared spacing for workspace tools and the read-only inspectors. */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.inline-actions,.summary-row,.template-row,.browser-path,.crumbs,.history-filters,.history-panes,.overrides label{display:flex;align-items:center;gap:8px;min-width:0}
+.inline-actions,.summary-row,.browser-path,.history-filters{flex:none}
+.inline-actions>b,.summary-row>span,.inline-actions small,.template-row>span,.choice small,.palette-help span:first-child{
+ overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.inline-actions small,.choice small,.overrides small{color:var(--faint);font-size:11.5px}
+.inline-actions button,.summary-row button,.browser-path button{min-width:26px;min-height:26px;border-radius:7px}
+.inline-actions svg.icon,.summary-row svg.icon,.browser-path svg.icon{height:15px;width:15px}
+.inline-actions button.primary{font-size:12.5px;min-height:30px}
+#dialog .choice>small{margin-left:auto;max-width:60%}
+.row-label{display:flex;flex-direction:column;min-width:0;gap:3px;flex:1;text-align:left}
+.row-label>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-label b{font-size:13px;font-weight:510}
+.row-label small,.history-item>small{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+#dialog:is(.history,.browser,.reader){width:min(750px,94vw);padding:0;overflow:hidden;display:flex;flex-direction:column;border-color:var(--rim)}
+#app:has(~ #shade:not([hidden]) :is(.history,.reader,.browser)){filter:blur(2.5px)}
+#dialog.history #history-query{padding:0;border:none;background:none;outline:0;font-size:16px;min-width:0}
+.history-filters{padding:8px 13px;border-bottom:1px solid var(--hair);gap:4px}
+.history-filters button{min-height:26px;font-size:12px;padding:0 10px;color:var(--muted);border-radius:8px}
+.history-filters .icon{width:14px;height:14px}
+.history-filters button[aria-pressed=true],.browser-path button[aria-pressed=true]{color:var(--text);background:var(--on);box-shadow:inset 0 0 0 1px var(--rim)}
+#dialog.history select{width:auto;min-height:26px;padding:2px 6px;font-size:12px}
+.history-panes{height:min(344px,55vh);min-height:0;align-items:stretch;gap:0}
+.history-list{width:45%;overflow-y:auto;scrollbar-width:thin;padding:7px;border-right:1px solid var(--hair)}
+.history-item{content-visibility:auto;contain-intrinsic-size:auto 50px;width:100%;padding:8px 10px;margin-bottom:2px;gap:9px}
+.history-item .icon{width:15px;height:15px;color:var(--faint)}
+.history-item:has(.danger) .icon{color:var(--danger)}
+.history-item[aria-current]{background:var(--on);box-shadow:inset 0 0 0 1px var(--rim)}
+.history-detail{display:flex;flex:1;flex-direction:column;gap:11px;min-width:0;overflow:auto;scrollbar-width:thin;padding:14px 16px}
+.summary-row{color:var(--muted);font-size:12px}
+#dialog .history-detail .field{margin:0}
+#dialog .history-detail .inline-actions{justify-content:flex-end}
+.history-cmd{font:500 13px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;max-height:30%;overflow:auto;flex:none}
+.history-cmd:before{content:'❯ ';color:var(--activity)}
+#dialog pre.history-output{margin:0;flex:1;min-height:50px;max-height:none;scrollbar-width:thin;line-height:1.55;border-radius:10px;color:var(--muted)}
+mark{background:color-mix(in srgb,var(--activity) 28%,transparent);color:var(--text);border-radius:3px}
+#dialog.history .palette-help span{white-space:nowrap}
+#dialog .template-list{margin-top:14px}
+#dialog.templates .help{margin:12px 0}
+.template-row{border-top:1px solid var(--hair);padding:5px 0}
+#dialog.templates .choice{flex:1;min-width:0;padding:9px;text-align:left}
+.template-row svg.icon{width:15px;color:var(--muted)}
+/* Workspace editor. Keep the primary action visible even in a floating window. */
+#dialog.space-editor{
+ --inset:22px;--column:82px;
+ width:min(452px,94vw);padding:0;display:flex;flex-direction:column;overflow:hidden;
+ border-color:var(--rim);background:linear-gradient(130deg,var(--edge),transparent 66%),var(--sheet)
+}
+#dialog.space-editor h2{flex:none;padding:20px var(--inset) 17px;margin:0;gap:12px}
+.space-preview{
+ width:40px;height:40px;display:grid;place-items:center;flex:none;border-radius:12px;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--space-color) 20%,transparent),color-mix(in srgb,var(--space-color) 8%,transparent));
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--space-color) 23%,transparent),inset 0 2px var(--edge)
+}
+#dialog .space-preview svg{width:23px;height:23px;color:var(--space-color);stroke-width:1.7}
+.space-fields{padding:3px var(--inset) 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
+#dialog.space-editor .field{
+ display:grid;grid-template-columns:var(--column) minmax(0,1fr);align-items:center;gap:0;
+ margin:0 0 13px;font-size:12.5px;font-weight:500;color:var(--muted)
+}
+#dialog.space-editor .field input[type=text],#dialog.space-editor .selectfolder{
+ height:35px;font-weight:400;padding:0 11px;background:color-mix(in srgb,var(--well) 78%,transparent);
+ border-radius:10px
+}
+#dialog.space-editor .field input[type=text]:focus{
+ outline:none;border-color:color-mix(in srgb,var(--space-color) 72%,transparent);
+ box-shadow:0 0 0 2px color-mix(in srgb,var(--space-color) 13%,transparent)
+}
+#dialog.space-editor .field input[aria-invalid=true]:focus{box-shadow:0 0 0 1px var(--danger);border-color:transparent}
+#dialog #space-error{margin:-6px 0 12px var(--column);font-size:12px;color:var(--danger)}
+.selectfolder svg{color:var(--muted);width:16px;height:16px}
+.selectfolder span{flex:1;text-align:left;font:12px var(--mono);direction:rtl;unicode-bidi:plaintext}
+.selectfolder small{flex:none;font:500 12px -apple-system,sans-serif;color:var(--muted)}
+.selectfolder:hover small,.overrides summary:hover{color:var(--text)}
+.choices{display:flex;align-items:center;gap:2px}
+.choices button{padding:0;min-width:0;flex:1;height:30px;border-radius:7px;color:var(--muted)}
+.space-icons{padding:4px;background:color-mix(in srgb,var(--well) 70%,transparent);border-radius:11px;box-shadow:inset 0 0 0 1px var(--hair)}
+.space-icons button[aria-checked=true]{
+ color:var(--space-color);background:color-mix(in srgb,var(--space-color) 16%,transparent);
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--space-color) 22%,transparent)
+}
+.space-colors{gap:0}
+.space-colors button{border-radius:15px;background:none}
+.space-colors .dot{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:var(--dot);box-shadow:inset 0 0 0 .5px #0001}
+.space-colors .icon{color:var(--primary-text);width:13px;height:13px;stroke-width:2.8;opacity:0}
+.space-colors [aria-checked=true] .dot{outline:1.5px solid var(--dot);outline-offset:2px}
+.space-colors [aria-checked=true] .icon{opacity:1}
+.space-colors button:hover .dot{transform:scale(1.09)}
+#dialog .space-transfer{margin:0 0 13px;color:var(--faint);font-size:12px}
+.overrides{border-top:1px solid var(--hair);font-size:12.5px}
+.overrides summary{list-style:none;display:flex;gap:9px;align-items:center;cursor:pointer;color:var(--muted);font-weight:500;min-height:42px}
+.overrides summary::-webkit-details-marker{display:none}
+.overrides summary svg:last-child{width:15px;color:var(--faint)}
+.overrides[open] summary svg:last-child{transform:rotate(90deg)}
+.overrides label{justify-content:space-between;margin-bottom:7px}
+.overrides small{display:block;margin:10px 0 4px}
+#dialog .overrides select{width:170px}
+#dialog.space-editor .end{flex:none;margin:0;padding:10px var(--inset) 18px}
+#dialog.space-editor .primary{background:var(--space-color);min-width:92px}
+.space-editor :is(summary,.choices button,.selectfolder):focus-visible{outline:2px solid var(--space-color);outline-offset:1px}
+.space-editor summary:focus-visible{outline-offset:-2px;border-radius:6px}
+@media(prefers-reduced-motion:no-preference){
+ .space-preview svg,.space-colors .dot,.overrides summary svg:last-child{transition:transform .15s,color .15s}
+}
+@media(max-height:550px){
+ #dialog.space-editor{max-height:calc(100vh - 26px)}
+ #dialog.space-editor h2{padding-block:11px}
+ .space-preview{width:32px;height:32px;border-radius:10px}
+ #dialog.space-editor .field{margin-bottom:8px}
+ #dialog.space-editor .end{padding-block:8px 12px}
+ .overrides summary{min-height:34px}
+}
+/* On short windows switch to the project options in place, keeping the footer fixed. */
+@media(max-height:505px){
+ #dialog .space-fields:has(.overrides[open])>:not(.overrides){display:none}
+ .overrides[open]{border-top:0}
+ .overrides[open] summary{margin-bottom:6px;color:var(--space-color)}
+ .overrides[open] summary svg:first-child{display:none}
+ .overrides[open] summary svg:last-child{order:-1;transform:rotate(180deg);color:inherit}
+}
+.prefs-tabs button{padding-inline:10px}
+.controls .palette-group{padding:14px 0 5px}
+.controls .pref-row:first-child{padding-block:10px}
+.controls .pref-row:has(.pref-name small){padding-block:10px}
+.controls .languages{width:192px;flex:none}
+.controls .pref-row{min-height:43px}
+.status-off,footer.empty-bar{display:none!important}
+#app.floating #rail,#app.floating footer{display:none}
+#app.floating .term{margin-top:10px}
+#app.floating #unfloat{color:var(--activity)}
+#app.floating #bar{background:transparent;padding-left:94px}
+#app.floating #sidebar{display:none}
+#app.floating #tabstrip{margin-left:3px}
+#dialog.browser{width:min(586px,92vw);padding:16px}
+#dialog.browser h2{margin-bottom:10px;font-size:16px}
+.browser-path{margin-bottom:10px;padding:3px 4px;border-radius:10px;background:var(--hover)}
+.crumbs{flex:1;overflow-x:auto;gap:0;scrollbar-width:none}
+.crumbs svg.icon{height:11px;width:11px;color:var(--faint)}
+.crumbs button{font-size:12px;max-width:200px}
+.file-items{height:min(320px,47vh);overflow-y:auto;scrollbar-width:thin;margin-block:8px;padding:2px}
+.file-items button{height:32px;content-visibility:auto;contain-intrinsic-size:auto 32px}
+.file-items .result:hover{background:var(--hover)}
+.file-items .result[aria-selected=true]{background:var(--on)}
+#dialog.browser .inline-actions{border-top:1px solid var(--hair);padding-top:10px}
+#dialog.reader{padding:14px;gap:12px;width:min(820px,94vw)}
+#dialog.reader h2{margin:0;font-size:15px}
+#dialog.reader pre{min-height:0;height:min(60vh,500px);max-height:none;padding:6px 0;margin:0;line-height:1.55;
+ white-space:pre;scrollbar-width:thin;user-select:text;-webkit-user-select:text;tab-size:4}
+.reader pre>div{padding-inline:12px;min-width:100%;width:max-content}
+.reader .line-number{display:inline-block;width:6ch;user-select:none;color:var(--faint)}
+.reader .target-line,.reader .range{background:color-mix(in srgb,var(--activity) 12%,transparent);color:var(--activity)}
+.reader .addition{background:#69b3801e;color:#a6deb1}
+.light .reader .addition{color:#19643a}
+.reader .deletion{background:color-mix(in srgb,var(--danger) 9%,transparent);color:var(--danger)}
+.reader .meta{color:var(--faint)}
+.reader .diff-header{display:block;color:var(--text);font:550 12px -apple-system,sans-serif;padding:9px 12px;position:sticky;left:0}
+#menu.git-pop{width:min(402px,92vw)}
+#menu .git-tabs button:first-child{flex:1.6}
+#menu .git-file{line-height:1.4;padding:7px 5px}
+#menu .git-record{padding:8px;min-width:0}
+#menu .git-record small{padding-left:0;margin:0}
+#menu:not(.git-pop){padding:5px;border-radius:13px;border-color:var(--rim);scrollbar-width:thin;
+ background:linear-gradient(135deg,var(--edge),transparent 55%),var(--sheet);box-shadow:var(--elevation)}
+#menu:not(.git-pop) button{font-size:12.5px;min-height:29px;letter-spacing:-.08px}
+#menu:not(.git-pop) button:focus-visible{outline:none;box-shadow:inset 0 0 0 1px var(--rim)}
+#menu:not(.git-pop) button small{font-size:11.5px}
+#menu:not(.git-pop) button.danger svg{color:inherit}
+#menu:not(.git-pop) button.danger:hover{background:color-mix(in srgb,var(--danger) 12%,transparent)}
+@media(max-height:460px){
+ #dialog.history .palette-head{padding-block:6px}
+ .history-filters{padding-block:5px}
+ .history-detail{gap:5px;padding:7px 10px}
+ #dialog.history .palette-help{padding-block:6px}
+ #dialog.browser h2{display:none}
+}

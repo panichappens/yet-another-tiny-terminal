@@ -1,0 +1,40 @@
+.command-layer{
+ position:absolute;z-index:1;pointer-events:none;overflow:hidden;
+ --cb-edge:color-mix(in srgb,var(--activity) 40%,transparent);
+ --cb-warn:color-mix(in srgb,var(--danger) 10%,transparent)
+}
+.command-block{position:absolute;left:var(--cb-margin);right:0;display:flex;flex-direction:column;--cb-color:var(--activity)}
+.command-block.failed{--cb-color:var(--danger)}
+.cb-head{position:relative;flex:none;display:flex;align-items:flex-start;justify-content:flex-end}
+.cb-head:before{content:"";position:absolute;inset:0 0 0 -6px;border-radius:5px;transition:background .12s}
+.cb-info,.cb-tools,.cb-status{display:flex;align-items:center}
+.cb-info{height:var(--cb-row);position:relative;color:var(--faint);font-size:11px;font-variant-numeric:tabular-nums;gap:7px;padding-right:6px;white-space:nowrap}
+.cb-time{min-width:30px;text-align:right}
+.cb-status{gap:1px;color:var(--cb-color);font-weight:550}
+.cb-status .icon{height:12px;width:12px}
+.cb-summary{position:absolute;top:0;line-height:var(--cb-row);font-size:11px;color:var(--faint)}
+/* The guide follows the full header, including any wrapped command rows. */
+.cb-guide{flex:1;position:relative;left:calc(0px - var(--cb-axis));transform:translateX(-50%);margin:2px 0;border-radius:1px;width:1px;background:var(--cb-edge);transition:background .12s}
+.command-block:not(.has-result) .cb-guide,.command-block.folded .cb-guide{display:none}
+.command-block:is(.failed,.over,.selected) .cb-guide{background:var(--cb-color)}
+:root[data-block-style=line] .command-block.selected .cb-head:before{background:color-mix(in srgb,var(--cb-color) 6%,transparent)}
+:root[data-block-style=line] .command-block:not(.failed) .cb-status{display:none}
+:root[data-block-style=section] .cb-guide{display:none}
+:root[data-block-style=section] .cb-head:before{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+:root[data-block-style=section] .failed .cb-head:before{background:var(--cb-warn)}
+:root[data-block-style=section] .command-block:not(.failed):is(.over,.selected) .cb-head:before{background:color-mix(in srgb,var(--activity) 13%,transparent)}
+.cb-tools button{opacity:0;pointer-events:none;transition:opacity .12s,background .12s;min-width:0;min-height:0;padding:0;width:23px;height:var(--cb-row);border-radius:4px}
+.command-layer button .icon{width:13px;height:13px}
+.cb-disclosure svg.icon{stroke-width:2}
+.command-block.folded .cb-disclosure svg{transform:rotate(-90deg)}
+.command-block:is(.selected,.over,:focus-within) .cb-tools button,.command-block.folded .cb-disclosure{opacity:1;pointer-events:auto}
+.cb-info.compact .cb-status{display:none}
+.command-block:is(.over,.selected,.folded,:focus-within) .compact .cb-time{display:none}
+.cb-info.tight .cb-tools button:not(.cb-disclosure){display:none}
+.term.reviewing>.xterm{opacity:0;pointer-events:none}
+.block-review{position:absolute;inset:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hair) transparent;user-select:text;-webkit-user-select:text;cursor:text}
+.review-sheet{position:relative;white-space:pre;font-variant-ligatures:none}
+.review-row{position:absolute;left:0;right:0}
+.command-layer .prompt-arrow{position:absolute;left:calc(var(--cb-margin) - var(--cb-axis));transform:translateX(-50%);width:.78em;height:var(--cb-row);font-size:var(--prompt-size);pointer-events:none}
+:root[data-block-style=section] .command-block.compact-prompt .cb-head:before{left:calc(0px - var(--cb-axis) - var(--prompt-size) * .39 - 6px)}
+.review-caret{position:absolute;top:0;height:100%;width:2px;background:var(--cursor)}

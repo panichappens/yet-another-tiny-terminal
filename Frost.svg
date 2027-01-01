@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <title>yatt · Frost</title>
+  <path fill="#CDD1D7" d="M92 25H164C190 25 203 26 215 37S231 60 231 92V164C231 196 227 208 215 219S190 231 164 231H92C66 231 53 230 41 219S25 196 25 164V92C25 60 29 48 41 37S66 25 92 25Z"/>
+  <path fill="#44474D" d="M128 128H180L128 180H76Z"/>
+  <path fill="#6B6E73" d="M76 76H128L180 128H128Z"/>
+</svg>
