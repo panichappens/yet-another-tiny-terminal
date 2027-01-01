@@ -1,9 +1,9 @@
 #!/bin/bash
-# Build the universal image from scratch. No QA resources or local shell state.
+# Build the arm64 image from scratch. No QA resources or local shell state.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
-name="yatt-$version-universal.dmg"
+name="yatt-$version-arm64.dmg"
 mkdir -p dist check.noindex
 tmp=$(mktemp -d "$PWD/check.noindex/package.XXXXXXXX")
 mount="$tmp/volume"
@@ -13,7 +13,7 @@ cleanup() {
   rm -rf "$tmp"
 }
 trap cleanup EXIT
-UNIVERSAL=1 QA=0 BUILD_DIR="$tmp/build" bash build.sh
+QA=0 BUILD_DIR="$tmp/build" bash build.sh
 mkdir "$tmp/image" "$mount"
 ditto "$tmp/build/yatt.app" "$tmp/image/yatt.app"
 ln -s /Applications "$tmp/image/Applications"
@@ -29,9 +29,7 @@ test ! -e "$app/Contents/Resources/qa.js"
 for tool in yatt yattfetch; do
   binary="$app/Contents/MacOS/$tool"
   test -x "$binary"
-  for arch in arm64 x86_64; do
-    lipo -archs "$binary" | grep -qw "$arch"
-  done
+  test "$(lipo -archs "$binary")" = arm64
 done
 env -u TERM_PROGRAM -u TERM_PROGRAM_VERSION "$app/Contents/MacOS/yattfetch" --full | grep -F "yatt $version"
 hdiutil detach -quiet "$mount"

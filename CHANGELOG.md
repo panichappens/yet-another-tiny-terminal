@@ -32,7 +32,7 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ### Installation and limitations
 
-- Download **yatt-1.0.0-universal.dmg** and drag yatt to Applications. The image contains Apple silicon and Intel binaries for macOS 14.2 or newer. A SHA-256 checksum is attached.
+- Download **yatt-1.0.0-arm64.dmg** and drag yatt to Applications. Requires a Mac with Apple silicon (arm64) running macOS 14.2 or newer. A SHA-256 checksum is attached.
 - The app is ad hoc signed. It has no Developer ID signature or Apple notarization. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445).
 - Favorites are stored locally in plain text. Keep credentials out of saved commands. Scrollback and running processes are session-only.
 

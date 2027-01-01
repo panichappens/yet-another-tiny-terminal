@@ -2,7 +2,7 @@
 
 ## Develop
 
-Use macOS 14.2 or newer with Xcode Command Line Tools. The checks also need Python 3 and Node.js. The app builds offline using the files in [vendor](vendor/).
+Use an Apple silicon Mac running macOS 14.2 or newer with Xcode Command Line Tools. The checks also need Python 3 and Node.js. The app builds offline using the files in [vendor](vendor/).
 
 1. Update `main` and branch with `git switch -c feature/short-description`.
 2. Run `bash build.sh`. The app appears in `release.noindex/yatt.app`.
@@ -15,8 +15,8 @@ Use macOS 14.2 or newer with Xcode Command Line Tools. The checks also need Pyth
 | --- | --- |
 | `bash scripts/check.sh` | Bundle metadata, shell and JavaScript syntax, translations, documentation links and changelog |
 | `bash test.sh` | A real WKWebView with PTYs, two launches, a disposable Git repository and a separate home folder |
-| `UNIVERSAL=1 bash build.sh` | Both arm64 and x86_64 versions of the app and yattfetch |
-| `bash scripts/package.sh` | Universal build, disk image, read-only mount, signature verification, executable slices, version and SHA-256 |
+| `bash build.sh` | Apple silicon build of the app and yattfetch |
+| `bash scripts/package.sh` | Disk image, read-only mount, signature verification, arm64-only binaries, version and SHA-256 |
 
 Run the UI tests in a logged-in macOS desktop session. Test data and screenshots stay in `check.noindex/`. The GitHub Actions workflow runs checks for feature branches, release branches, main, pull requests and version tags. Each successful run retains its DMG and checksum for 14 days.
 

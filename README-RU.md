@@ -1,6 +1,6 @@
 <p align="center"><img src="Frost.svg" width="92" height="92" alt="yatt"></p>
 <h1 align="center">yatt</h1>
-<p align="center"><strong>Yet Another Tiny Terminal</strong> · macOS 14.2+ · Apple silicon &amp; Intel</p>
+<p align="center"><strong>Yet Another Tiny Terminal</strong> · macOS 14.2+ · Apple silicon (arm64)</p>
 <p align="center">
   <a href="https://github.com/panichappens/yet-another-tiny-terminal/actions/workflows/ci.yml"><img alt="Build and release" src="https://github.com/panichappens/yet-another-tiny-terminal/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 </p>
@@ -13,8 +13,8 @@ yatt — терминал для macOS на случай, когда начин�
 
 ## Установка
 
-1. Скачай универсальный образ `.dmg` и соответствующий файл `.sha256` из [последнего релиза](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest). В названии образа есть слово **universal**.
-2. Проверь загрузку в папке с обоими файлами. Для версии 1.0.0 выполни `shasum -a 256 -c yatt-1.0.0-universal.dmg.sha256`. Продолжай, только если увидишь `OK`.
+1. Скачай образ `.dmg` для **Apple silicon (arm64)** и соответствующий файл `.sha256` из [последнего релиза](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest).
+2. Проверь загрузку в папке с обоими файлами. Для версии 1.0.0 выполни `shasum -a 256 -c yatt-1.0.0-arm64.dmg.sha256`. Продолжай, только если увидишь `OK`.
 3. Открой образ, перетащи **yatt** в **Программы**, извлеки образ и запусти приложение.
 
 > [!IMPORTANT]
@@ -87,7 +87,7 @@ yatt использует системную оболочку zsh, псевдо�
 
 ## Локальная сборка
 
-Нужен Mac с Xcode Command Line Tools и Git 2.30 или новее для работы с [репозиторием SHA-256](https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories#about-sha-256-repositories). В репозитории уже есть [xterm.js и дополнения](vendor/) с файлами лицензий. Устанавливать зависимости через npm не требуется.
+Нужен Mac с процессором Apple silicon, Xcode Command Line Tools и Git 2.30 или новее для работы с [репозиторием SHA-256](https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories#about-sha-256-repositories). В репозитории уже есть [xterm.js и дополнения](vendor/) с файлами лицензий. Устанавливать зависимости через npm не требуется.
 
 ```sh
 git clone https://github.com/panichappens/yet-another-tiny-terminal.git
@@ -96,4 +96,4 @@ bash build.sh
 open release.noindex/yatt.app
 ```
 
-Команда `bash scripts/check.sh` выполняет статические проверки. Для двух тестовых запусков в отдельном окружении выполни `bash test.sh` из графического сеанса macOS. Команда `bash scripts/package.sh` собирает универсальный образ и контрольную сумму в `dist/`. Инструменты, ветки и выпуск версий описаны в [руководстве для участников](CONTRIBUTING.md).
+Команда `bash scripts/check.sh` выполняет статические проверки. Для двух тестовых запусков в отдельном окружении выполни `bash test.sh` из графического сеанса macOS. Команда `bash scripts/package.sh` собирает образ для arm64 и контрольную сумму в `dist/`. Инструменты, ветки и выпуск версий описаны в [руководстве для участников](CONTRIBUTING.md).
