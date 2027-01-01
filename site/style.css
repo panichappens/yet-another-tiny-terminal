@@ -60,6 +60,7 @@ html[data-mode=dark] {color-scheme:only dark;background-color:#121519;color:#f6f
 .yt-page .yt-compat {color:var(--sub);font-size:12px;font-weight:500;display:flex;align-items:center;gap:9px;min-height:26px;margin-top:8px}
 .yt-page .yt-compat i {width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.65}
 .yt-page .yt-compat button:hover {text-decoration:underline}
+.yt-page .yt-compat a {text-decoration:underline;text-underline-offset:3px}
 .yt-page .yt-play {min-width:0;width:55%;max-width:100%;container-type:inline-size;text-align:left}
 .yt-page .yt-window {background:var(--term);color:var(--type);border-radius:var(--corner);overflow:hidden;box-shadow:0 0 0 1px #0e162451,0 30px 60px -20px #0009,0 8px 18px -8px #0005,inset 0 0 0 1px #ffffff30}
 .yt-page[data-mode=light] .yt-window {box-shadow:0 0 0 1px #0e162430,0 36px 64px -22px #12274152,0 8px 22px -8px #08162838,inset 0 0 0 1px #ffffff53}
@@ -125,6 +126,9 @@ html[data-mode=dark] {color-scheme:only dark;background-color:#121519;color:#f6f
 .yt-page .yt-text {font-size:clamp(15px,1.38cqw,19px);line-height:1.58;color:var(--sub)}
 .yt-page .yt-text ul {padding-left:1.2em}
 .yt-page .yt-text li+li,.yt-page .yt-important {margin-top:8px}
+.yt-page .yt-brew {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0 20px;padding:8px 10px 8px 16px;border:1px solid var(--line);border-radius:11px;background:var(--term);color:var(--type)}
+.yt-page .yt-brew code {font:500 14px/1.6 var(--mono);user-select:all;overflow-wrap:anywhere}
+.yt-page .yt-brew button {min-height:36px;padding:0 12px;border-radius:7px;background:var(--bar);color:var(--type);font-size:13px;font-weight:550}
 .yt-page .yt-files {display:flex;gap:12px 22px;flex-wrap:wrap;margin-top:16px}
 .yt-page .yt-note a {color:var(--glow);font-size:15px;text-decoration:underline;text-underline-offset:4px}
 .yt-page footer {border-top:1px solid var(--line);display:flex;align-items:center;gap:20px;padding-block:26px 52px;font:14px var(--ui)}
@@ -191,6 +195,7 @@ html[data-mode=dark] {color-scheme:only dark;background-color:#121519;color:#f6f
   .yt-page .yt-actions svg {width:16px}
 }
 @media (pointer:coarse) {
+  .yt-page .yt-brew button,.yt-page .yt-compat a {min-height:44px}
   .yt-page .yt-tools button,.yt-page .yt-prompt button {width:44px;min-height:44px}
   .yt-page .yt-picks button,.yt-page .yt-bar button,.yt-page .yt-run,.yt-page .yt-compat button {min-height:44px}
   .yt-page .yt-prompt input {font-size:16px;min-height:44px}

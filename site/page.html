@@ -77,7 +77,7 @@
             GitHub
           </a>
         </div>
-        <div class="yt-compat"><button data-view="release">v@@VERSION@@</button><i></i>macOS @@MAC@@+<i></i>Apple silicon</div>
+        <div class="yt-compat"><button data-view="release">v@@VERSION@@</button><i></i>macOS @@MAC@@+<i></i>Apple silicon<i></i><a href="#install">Homebrew</a></div>
       </div>
       <div class="yt-play">
         <div class="yt-window">
@@ -125,9 +125,14 @@
         <div><h3>yatt @@VERSION@@</h3><a href="@@REPO@@/releases/tag/v@@VERSION@@" target="_blank" rel="noopener noreferrer" data-i="notes">Release notes ↗</a></div>
         <div class="yt-text"><ul lang="en">@@EN@@</ul><ul lang="ru">@@RU@@</ul></div>
       </div>
-      <div class="yt-note">
+      <div class="yt-note" id="install">
         <h3 data-i="install">Install on macOS</h3>
         <div class="yt-text">
+          <a href="https://github.com/panichappens/homebrew-tap" target="_blank" rel="noopener noreferrer">Homebrew ↗</a>
+          <div class="yt-brew">
+            <code>brew install --cask panichappens/tap/yatt</code>
+            <button type="button" aria-live="polite" data-i="copy">Copy</button>
+          </div>
           <p data-i="steps"></p>
           <p class="yt-important" data-i="warning"></p>
           <div class="yt-files"><a href="@@DMG@@" target="_blank" rel="noopener noreferrer" data-i="disk">Download DMG</a> <a href="@@DMG@@.sha256" target="_blank" rel="noopener noreferrer">SHA-256</a> <a class="yt-guide" href="@@REPO@@/blob/main/README.md" target="_blank" rel="noopener noreferrer" data-i="guide">Install guide ↗</a></div>

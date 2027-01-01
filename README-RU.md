@@ -13,6 +13,18 @@ yatt — терминал для macOS на случай, когда начин�
 
 ## Установка
 
+Выбери Homebrew или DMG. Если yatt уже установлен, воспользуйся встроенным обновлением, чтобы не создавать вторую копию.
+
+### Homebrew
+
+```sh
+brew install --cask panichappens/tap/yatt
+```
+
+[Репозиторий Homebrew для yatt](https://github.com/panichappens/homebrew-tap) использует тот же DMG для arm64 из GitHub Releases. Предупреждение о первом запуске ниже относится к обоим способам установки.
+
+### DMG
+
 1. Скачай образ `.dmg` для **Apple silicon (arm64)** и соответствующий файл `.sha256` из [последнего релиза](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest).
 2. Проверь загрузку в папке с обоими файлами. Для версии 1.1.0 выполни `shasum -a 256 -c yatt-1.1.0-arm64.dmg.sha256`. Продолжай, только если увидишь `OK`.
 3. Открой образ, перетащи **yatt** в **Программы**, извлеки образ и запусти приложение.

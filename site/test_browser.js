@@ -40,7 +40,7 @@
       for (const lang of ['en','ru']) {
         if (page.lang !== lang) click('[data-lang]');
         requireCondition(page.lang === lang && document.documentElement.lang === lang, 'Language switch');
-        for (const selector of ['.yt-intro','h1','.yt-play','.yt-top','.yt-picks']) {
+        for (const selector of ['.yt-intro','h1','.yt-play','.yt-top','.yt-picks','.yt-compat','.yt-brew']) {
           const el = get(selector);
           requireCondition(el.scrollWidth <= el.clientWidth+2, selector+' overflow');
         }
