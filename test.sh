@@ -34,6 +34,34 @@ fixture_git branch --set-upstream-to=upstream test-main >/dev/null
 printf '%s\n' '# yatt' > qa-home/app/README.md
 fixture_git add README.md
 touch qa-home/app/main.swift
+cat > qa-home/lens.json <<'EOF'
+{
+  "service": "studio-api",
+  "version": "2.8.1",
+  "database": {
+    "host": "postgres",
+    "port": 5432,
+    "ssl": true
+  },
+  "workers": 4,
+  "debug": false
+}
+EOF
+printf 'item\tqty\ncoffee\t3\ntea\t2\n' > qa-home/sample.tsv
+cat > qa-home/orders.proto <<'EOF'
+syntax = "proto3";
+package shop;
+service Orders {
+  rpc GetOrder (Request) returns (Order);
+}
+message Order {
+  int64 id = 1;
+  string customer = 2;
+  repeated Item items = 3;
+}
+message Item { string sku = 1; int32 quantity = 2; }
+message Request { int64 id = 1; }
+EOF
 echo 'TT_ORDER=env' > qa-home/.zshenv
 echo 'TT_ORDER+=:profile' > qa-home/.zprofile
 cat > qa-home/.zshrc <<'EOF'

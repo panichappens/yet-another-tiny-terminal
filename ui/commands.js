@@ -1,5 +1,6 @@
 'use strict';
 const settingsCatalog={
+ autoLens:['Открывать в Lens','lens auto output automatic поведение вывод'],
  cli:['Команда yatt','cli install setup path finder установить настроить'],
  language:['Язык','language English русский английский интерфейс interface'],
  floatShortcut:['Плавающее окно по ⌥ Пробел','float окно spotlight'],
@@ -68,6 +69,7 @@ function paletteEntries(){
  command(zen?tr('Выйти из режима дзен'):tr('Включить режим дзен'),'zen','⌘⇧↩','zen','zen');
  command(tr('Показать приветствие'),'terminal','','welcome','тихий старт первый запуск welcome');
  if(v?.blocks.available){
+   if(v.blocks.hasLens)command(tr('Открыть вывод в Lens'),'lens','',()=>v.blocks.openLens(),'lens json docker output');
    command(tr('Предыдущая команда'),'up','⌘↑','blockPrev','previous command');
    command(tr('Следующая команда'),'down','⌘↓','blockNext','next command');
    command(tr('Свернуть или раскрыть вывод'),'terminal','','blockToggle','блоки команд fold');

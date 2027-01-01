@@ -308,6 +308,89 @@
    preferences('blockStyle');selectStyle('line');dismiss();
    qa('PASS Line and Section, live preview, hover, undo, folding, copy, navigation, reuse, wrapped commands and clear')
  }
+ async function verifyLens(original,simple){
+   addTab(home+'/app');
+   const v=activeView(),panel=()=>v.node.querySelector('.lens'),last=()=>v.blocks.entries().at(-1);
+   await until(()=>v.pid&&simple(v),'Lens shell');
+   const pid=v.pid;
+   function checkLensSpacing(){
+     const block=v.node.querySelector('.command-block.showing-lens');
+     const head=block.querySelector('.cb-head').getBoundingClientRect();
+     const guide=block.querySelector('.cb-guide').getBoundingClientRect();
+     const card=panel().getBoundingClientRect();
+     const gap=card.left-(guide.left+guide.right)/2;
+     const near=(a,b)=>Math.abs(a-b)<1;
+     check(near(head.left,card.left)&&gap>8,'Lens aligns with command');
+     check(near(card.top-head.bottom,gap)&&near(block.getBoundingClientRect().bottom-card.bottom,gap),'equal Lens gutters');
+     check(near(guide.top,card.top)&&near(guide.bottom,card.bottom),'guide matches Lens height')
+   }
+   async function run(cmd,kind){
+     const before=v.lastResult;
+     input(v,cmd);
+     await until(()=>simple(v)&&v.lastResult!==before,'Lens command '+kind);
+     if(kind)await until(()=>panel()?.querySelector(kind),'automatic Lens '+kind+' '+last()?.output().slice(0,120));
+   }
+   check(model.prefs.autoLens,'auto Lens default');
+   await run("print -r -- '{\"database\":{\"port\":5432},\"name\":\"<img>\"}'",'.lens-tree');
+   const selected=()=>Array.from(panel().querySelectorAll('.lens-node')).find(x=>x.textContent.includes('5432'));
+   const originalResult=last().output();
+   check(!panel().querySelector('img')&&originalResult.includes('<img>'),'JSON is untrusted text');
+   selected().click();check(panel().querySelector('.lens-detail').textContent==='$.database.port','nested path');
+   const field=panel().querySelector('input');field.focus();
+   window.tiny('paste',{text:'port'});
+   check(field.value==='port'&&v.blocks.emptyPrompt(),'paste into Lens search stays out of PTY');
+   check(panel().querySelectorAll('.lens-node').length===2,'search preserves ancestors');
+   panel().querySelector('.lens-zoom').click();
+   check($('#dialog.lens-modal .lens-query').value==='port','expanded search');
+   check($('#dialog.lens-modal .lens').offsetHeight===$('#dialog').clientHeight,'expanded Lens fills the dialog');
+   document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+   check(panel()?.querySelector('.lens-query').value==='port','Escape restores inline reader');
+   panel().querySelector('.lens-jump').click();
+   check(!panel()&&v.term.getSelection().includes('5432')&&last().output()===originalResult,'selected original line');
+   v.term.clearSelection();
+   preferences('autoLens');
+   const setting=$('[data-setting=autoLens]');check(setting.checked&&!$('.behavior').hidden,'Lens preferences');
+   setting.click();dismiss();
+   await run("print -r -- '{\"open\":false}'");
+   await until(()=>v.blocks.hasLens&&v.node.querySelectorAll('.cb-lens:not([hidden])').length>=2,'manual Lens controls');
+   check(!panel()&&!model.prefs.autoLens,'manual mode keeps text');
+   v.blocks.openLens(last().g);
+   await until(()=>panel()?.textContent.includes('false'),'manual Lens');
+   panel().querySelector('.lens-text').click();
+   preferences('autoLens');$('[data-setting=autoLens]').click();dismiss();
+   action('clear');
+   await run('cat ~/lens.json','.lens-tree');
+   selected().click();
+   await capture('lens-json');
+   checkLensSpacing();
+   await run("print -l 'key,amount,currency' 'second,20,EUR' 'first,3,USD'",'.lens-table');
+   panel().querySelector('th button').click();
+   check(panel().querySelector('tbody td').textContent==='first','sorted rows');
+   panel().querySelector('tbody td button').click();panel().querySelector('.lens-jump').click();
+   check(v.term.getSelection().includes('first,3,USD'),'sorted original line');
+   await run('git diff --cached','.diff-plus');
+   await run("print -l 'HTTP/1.1 200 OK' 'X-Test: demo' '' '{\"id\":42}'",'.lens-filter');
+   await run("print -l '{\"level\":\"warn\",\"msg\":\"check\"}' '{\"level\":\"info\",\"msg\":\"ok\"}'",'.lens-filter');
+   await run("print -rl -- '---' 'service:' '  port: 3000'",'.lens-tree');
+   await run('cat ~/sample.tsv','.lens-table');
+   check(panel().querySelector('tbody td').textContent==='coffee','TSV tab stops');
+   action('clear');await changeSystem('dark');
+   await run('cat ~/orders.proto','.lens-ref');
+   await capture('lens-protobuf');
+   checkLensSpacing();
+   panel().querySelector('.lens-ref').click();
+   check(panel().querySelector('.lens-detail').textContent==='shop.Request','proto type link');
+   action('clear');
+   await run("print -l 'CONTAINER ID   IMAGE       STATUS       NAMES' 'a123456789ab   nginx       Up 1 hour    web'",'.lens-table');
+   await capture('lens-docker');
+   await changeSystem('light');
+   v.term.input('p',true);
+   await until(()=>!panel()&&currentLine(v)==='p','typing returns to shell');
+   v.term.input('\x15',true);await until(()=>simple(v),'prompt ready');
+   await run('pwd');check(!panel()&&v.pid===pid,'plain output and stable shell');
+   action('closeTab');await until(()=>activeView()===original,'return after Lens');
+   qa('PASS Lens auto/manual, search, source lines, inline, expanded, all eight formats and live shell')
+ }
  async function verifySpaceEditor(v){
    const pid=v.pid,groups=model.spaces.length;
    const form=$('#dialog');
@@ -723,6 +806,7 @@
      check(!welcomeView&&$('#welcome').inert&&!$('#welcome').classList.contains('visible'),'welcome is first launch only');
      check(model.prefs.mode==='dark','persist Dark');
      check(model.prefs.autoUpdates===false,'daily checks stay off after relaunch');
+     check(model.prefs.autoLens===false,'manual Lens survives relaunch');
      check(model.prefs.language==='en'&&document.documentElement.lang==='en'&&$('#settings').textContent==='Settings','persist English');
      qa('PASS English on relaunch',{language:'en'});
      check(model.templates[0]?.name==='Разработка'&&model.favorites[0]?.name==='Проверить индекс','persist favorites and templates');
@@ -874,6 +958,7 @@
    }
    autoFetch('off');
    await verifyBlocks(v,simple);
+   await verifyLens(v,simple);
    await verifyTwenty(v,simple);
    qa('PASS Horizon default, mini, full, split, yattfetch on new tab, tinyfetch, themes, text fallback');
    input(v,'print "Проверка $((21+21))"; print "\\e[32mколір\\e[0m"');
@@ -1041,6 +1126,9 @@
    preferences('language');$('.languages [value=en]').click();dismiss();
    preferences('autoUpdates');
    check(document.activeElement.dataset.setting==='autoUpdates','jump to automatic updates');
+   document.activeElement.click();dismiss();
+   preferences('autoLens');
+   check(document.activeElement.dataset.setting==='autoLens'&&document.activeElement.checked,'jump to Lens default');
    document.activeElement.click();dismiss();
    await wait(300);save();await wait(300);
    qa('PASS split, Git branch, settings, search and paste guard',{exit:0})

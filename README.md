@@ -61,6 +61,20 @@ Open another tab with **⌘T**, press **⌘⇧F**, and search for `build-42`. Th
 - Hover over a block to copy just its output. Choose **Line** or **Section** in **Settings → Appearance → Command blocks**.
 - Star a single-line command in History to name it and use it across workspaces. With the yatt prompt, Return inserts it into an empty command line. Review it and press Return again to run it.
 
+### Lens
+
+When a command finishes, Lens opens recognized output inside its command block. Try it with a local example.
+
+```sh
+printf '%s\n' '{"database":{"host":"localhost","port":5432}}'
+```
+
+Select **port** to copy its path or value. Use the line button to select the original text. Expand Lens for a larger view, then press Esc to return to the block. The original command never runs again.
+
+Lens supports JSON, simple YAML mappings and sequences, CSV and TSV tables, Docker container and image listings, Git diffs and logs, HTTP responses with headers, JSONL logs and text Protobuf schemas and messages. Lens reads the terminal buffer locally. It does not resolve imports or contact services. Ambiguous or oversized output stays in text.
+
+Turn off **Settings → Behavior → Open in Lens by default** to open future results as text. Use **Lens** on an individual command to inspect it manually.
+
 ### Workspaces and panes
 
 Select tabs with ⌘ or ⇧, right-click and choose **Create Workspace from Selection**. The tabs keep their shells, working folders and running processes. Press **⌘⇧N** to start a new workspace from scratch.

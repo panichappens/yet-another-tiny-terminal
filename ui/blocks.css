@@ -15,9 +15,10 @@
 .cb-summary{position:absolute;top:0;line-height:var(--cb-row);font-size:11px;color:var(--faint)}
 /* The guide follows the full header, including any wrapped command rows. */
 .cb-guide{flex:1;position:relative;left:calc(0px - var(--cb-axis));transform:translateX(-50%);margin:2px 0;border-radius:1px;width:1px;background:var(--cb-edge);transition:background .12s}
+.showing-lens .cb-guide{margin-block:var(--cb-axis)}
 .command-block:not(.has-result) .cb-guide,.command-block.folded .cb-guide{display:none}
 .command-block:is(.failed,.over,.selected) .cb-guide{background:var(--cb-color)}
-:root[data-block-style=line] .command-block.selected .cb-head:before{background:color-mix(in srgb,var(--cb-color) 6%,transparent)}
+:root[data-block-style=line] .command-block.selected:not(.showing-lens) .cb-head:before{background:color-mix(in srgb,var(--cb-color) 6%,transparent)}
 :root[data-block-style=line] .command-block:not(.failed) .cb-status{display:none}
 :root[data-block-style=section] .cb-guide{display:none}
 :root[data-block-style=section] .cb-head:before{background:color-mix(in srgb,var(--accent) 7%,transparent)}

@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
+### Lens
+
+- Inspect recognized command output inline or in an expanded view. Search, sort, copy a value and jump to its source line. Turn off automatic opening in Settings → Behavior.
+- Просматривай результаты команд в блоке или на всё окно. Ищи, сортируй, копируй значения и переходи к исходным строкам. Автоматическое открытие можно отключить в разделе «Поведение».
+
 ### Website
 
 - Explore upcoming versions on the [interactive roadmap](https://panichappens.github.io/yet-another-tiny-terminal/#roadmap) or read the [full plan](ROADMAP.md).

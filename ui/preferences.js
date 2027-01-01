@@ -150,6 +150,7 @@ function preferences(key,originalLook){
  row(look,tr('Шрифт'),family);slider('size',10,24);
  segments('cursor',tr('Курсор'),[['bar',tr('Линия')],['block',tr('Блок')],['underline',tr('Черта')]]);
  toggle(look,'blink',tr('Мигание курсора'));
+ toggle(behavior,'autoLens',tr('Открывать в Lens'),tr('Автоматически показывать распознанный вывод новых команд. Переключиться на текст можно в самом блоке.'));
  toggle(behavior,'shellTheme',tr('Моя тема zsh'),tr('Использовать приглашение из настроек zsh в новых вкладках и панелях.'));
  const fetchMode=el('select');fetchMode.dataset.setting='fetchMode';
  fetchMode.setAttribute('aria-label',tr(settingsCatalog.fetchMode[0]));
@@ -170,7 +171,7 @@ function preferences(key,originalLook){
  const foot=el('div','prefs-foot'),done=button(tr('Готово'),dismiss,'','primary');
  foot.append(undo,el('div','spacer'),done);form.append(foot);
  form.onsubmit=e=>{e.preventDefault();dismiss()};
- const index=['language','floatShortcut','status'].includes(key)?2:['shellTheme','fetchMode','shortcut','notify','autoUpdates','cli'].includes(key)?1:0;
+ const index=['language','floatShortcut','status'].includes(key)?2:['autoLens','shellTheme','fetchMode','shortcut','notify','autoUpdates','cli'].includes(key)?1:0;
  activatePage(index,false);paintSettingsSample();syncUndo();
  const inputs=Array.from(pages[index].querySelectorAll('[data-setting]'));
  const requested=inputs.find(n=>n.dataset.setting===key&&(n.type!=='radio'||n.checked));

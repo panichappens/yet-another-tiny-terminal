@@ -1,0 +1,88 @@
+/* The command layer and the enlarged reader share the same opaque surface. */
+.cb-info .cb-lens{pointer-events:auto;font:500 11px -apple-system,sans-serif;gap:4px;padding:0 6px;min-height:0;height:var(--cb-row);border-radius:5px;color:var(--activity);background:var(--raised)}
+.cb-info .cb-lens:is(:hover,[aria-pressed=true]){background:var(--on);color:var(--text)}
+.cb-info.lens-only>:not(.cb-lens),.cb-info.lens-only .cb-lens span{display:none}
+.command-layer>.lens{position:absolute;left:var(--cb-margin);right:0;height:var(--lens-height);pointer-events:auto}
+.lens{
+ --base:color-mix(in srgb,var(--sheet) 55%,var(--ink));
+ --selected:color-mix(in srgb,var(--activity) 13%,var(--base));
+ --positive:#9ed4b4;--negative:#ffacb5;--info:#a6c7ed;--amber:#e7bf9c;--violet:#c9b6ec;
+ display:flex;flex-direction:column;container-type:inline-size;overflow:hidden;
+ background:var(--base);border:1px solid var(--hair);border-radius:12px;
+ color:var(--text);font:13px/1.35 -apple-system,sans-serif;font-variant-numeric:tabular-nums
+}
+:root.light .lens{--base:#f9fafb;--positive:#236a48;--negative:#a32c43;--info:#375f8a;--amber:#8a541d;--violet:#715294}
+#dialog.lens-modal{padding:0;width:100%;height:100%;max-height:100%;overflow:hidden;display:flex}
+#dialog.lens-modal .lens{width:100%;border-radius:inherit;border:0}
+#dialog.lens-modal .lens-settings,.lens.lens-source .lens-head>:is(input,select,button:not(.lens-zoom,.lens-text)){display:none}
+.lens-head,.lens-foot{
+ display:flex;align-items:center;gap:7px;flex:none;padding:6px 11px;background:color-mix(in srgb,var(--sheet) 62%,var(--base))
+}
+.lens-head{border-bottom:1px solid var(--hair)}
+.lens-head strong{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lens-head>svg.icon,.lens-detail,.lens .lens-jump{color:var(--activity)}
+.lens-count,.lens-type,.lens-muted,.lens-num,.lens-page,.lens-empty{color:var(--faint)}
+.lens-count{margin-right:auto;white-space:nowrap;font-size:12px}
+.lens button,.lens select{min-width:0;min-height:26px;padding:0 6px;border-radius:6px;gap:5px;font:inherit}
+.lens .lens-btn{min-width:26px;padding:0 5px}
+.lens button svg.icon,.command-layer .lens svg.icon{height:15px;width:15px}
+.lens-head .lens-text{font-size:12px;color:var(--muted);background:var(--well)}
+.lens-head .lens-query,#dialog.lens-modal input.lens-query,.lens-head .lens-filter,#dialog.lens-modal select.lens-filter{
+ width:clamp(75px,22cqw,210px);font-size:12px;font-family:-apple-system,sans-serif;min-height:27px;min-width:0;height:27px;flex:0 1 auto;
+ padding:3px 8px;border:1px solid var(--hair);border-radius:7px;background:var(--well);color:var(--text);user-select:text;-webkit-user-select:text
+}
+.lens-head .lens-filter,#dialog.lens-modal select.lens-filter{width:auto;max-width:110px}
+.lens-list{overflow:auto;min-height:0;flex:1;scrollbar-width:thin;scrollbar-color:var(--hair) transparent;font:12.5px/1.45 var(--mono);letter-spacing:0}
+.lens-list button{justify-content:flex-start;text-align:left}
+.lens-list button span,.lens-tree>span{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.lens-list button:focus-visible{outline-offset:-2px}
+.lens-green{color:var(--positive)}
+.lens-red{color:var(--negative)}
+.lens-blue{color:var(--info)}
+.lens-purple{color:var(--violet)}
+.lens-gold{color:var(--amber)}
+.lens-table{border-spacing:0;border-collapse:separate;width:100%;text-align:left;white-space:nowrap}
+.lens-table td,.lens-table th{border-bottom:1px solid var(--hair);padding:0}
+.lens-table th{position:sticky;top:0;background:var(--base);font:500 12px -apple-system,sans-serif;color:var(--muted)}
+.lens-table tr:hover,.lens-tree:hover{background:var(--hover)}
+.lens-table button{width:100%;padding:4px 11px;min-height:32px}
+.lens-table button span{max-width:44ch;white-space:nowrap}
+.lens-table td:first-child{font-weight:550}
+.lens-table .cell-picked{background:var(--hover)}
+.lens .lens-row,.lens-tree,.lens-event,.lens-source-row,.lens-graph{display:flex;align-items:center;gap:10px;width:100%;padding:3px 12px;min-height:29px;border-radius:0}
+.lens .lens-row span{flex-shrink:0;max-width:45%;overflow-wrap:anywhere}
+.lens .lens-row span:last-child{flex-shrink:1;max-width:none}
+.lens .lens-tree{padding:0 10px 0 calc(10px + var(--level)*min(3cqw,20px));gap:7px;min-height:29px;flex-wrap:wrap;row-gap:0}
+.lens .lens-node{flex:1 1 130px;gap:8px;min-height:29px;padding:3px 0}
+.lens-node .lens-tag{min-width:15px;color:var(--faint);font-size:11px;flex:none}
+.lens-node:hover{background:transparent}
+.lens-type{margin-left:auto;font:12px -apple-system,sans-serif}
+.lens .lens-ref{color:var(--info);flex-direction:row-reverse;max-width:100%;padding:0 2px}
+.lens-event,.lens-source-row{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.lens-event{color:var(--info);padding:9px 16px;background:var(--well)}
+.lens-source-row{min-height:1.55em;padding-block:0;display:block}
+.lens .lens-graph{color:var(--activity);font:inherit;white-space:pre}
+.lens-row span.lens-graph{padding:0;min-height:0;width:auto}
+.lens-num{min-width:3ch;text-align:right;font-size:11px}
+.lens .diff-file{font-weight:600}
+.lens .diff-hunk{color:var(--info);background:var(--well)}
+.lens .diff-plus{color:var(--positive);background:color-mix(in srgb,var(--positive) 10%,transparent)}
+.lens .diff-minus{color:var(--negative);background:color-mix(in srgb,var(--negative) 10%,transparent)}
+.lens-list .picked{background-color:var(--selected);box-shadow:inset 2px 0 var(--activity)}
+.lens-foot{border-top:1px solid var(--hair);font-size:12px;gap:3px}
+.lens-detail{flex:1;font:12px var(--mono);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lens-empty{padding:14px}
+@container(max-width:520px){
+ .lens-head,.lens-foot{padding:4px 6px;gap:3px}
+ .lens-head{flex-wrap:wrap}
+ .lens-count,.lens-head>svg,.lens-type{display:none}
+ .lens-head strong{margin-right:auto;max-width:40%}
+ .lens .lens-row{gap:5px;flex-wrap:wrap;padding:4px 8px}
+ .lens-list{font-size:12px}
+ .lens .lens-tree{gap:4px}
+}
+@container(max-width:360px){
+ .lens-head strong,.lens .lens-jump span{display:none}
+ .lens-head .lens-query{width:70px}
+ .lens-head .lens-filter{max-width:75px}
+}

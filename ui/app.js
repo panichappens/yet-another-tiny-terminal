@@ -9,6 +9,10 @@ const uid=()=>crypto.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.repl
  const n=crypto.getRandomValues(new Uint8Array(1))[0]&15;return (c==='x'?n:n&3|8).toString(16);
 });
 const symbols={
+ lens:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+ path:'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2m3 4a5 5 0 0 0-7 0l-3 3a5 5 0 1 0 7 7l2-2',
+ table:'M3 4h18v16H3zM3 10h18M10 10v10M3 15h18',
+ unfold:'M8 7l4-4 4 4M8 17l4 4 4-4M5 12h14',
  pulse:'M2 12h5l3-9 4 18 3-9h5',
  play:'M6 4l13 8-13 8z',
  shrink:'M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5',
@@ -59,7 +63,7 @@ $$('[data-icon]').forEach(n=>n.prepend(icon(n.dataset.icon)));
 const projectColors=['Мята','Небо','Сирень','Персик','Коралл','Лайм','Роза'];
 const spaceIcons=['folder','terminal','code','server','cloud','box','bolt','star'];
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
-const prefsDefault={font:'Menlo',size:14,cursor:'bar',blink:true,opacity:77,mode:'system',blockStyle:'line',shellTheme:false,fetchMode:'off',shortcut:true,floatShortcut:false,notify:false,autoUpdates:true,scrollback:10000};
+const prefsDefault={font:'Menlo',size:14,cursor:'bar',blink:true,opacity:77,mode:'system',blockStyle:'line',autoLens:true,shellTheme:false,fetchMode:'off',shortcut:true,floatShortcut:false,notify:false,autoUpdates:true,scrollback:10000};
 const freshTabs=new WeakSet();
 const terminals=new Map(),surfaces=new Map(),selected=new Set(),pendingClose=new Map();
 const closedTabs=[],cloneSources=new Map(),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -912,7 +916,7 @@ function setup(){
       else if(!$('#searchbar').hidden)endSearch();
       else if(selected.size){selected.clear();paintTabs()}
       else if(welcomeView){hideWelcome();refocus()}
-      else if(activeView()?.blocks.reviewing){activeView().blocks.expand();refocus()}
+      else if(activeView()?.blocks.reviewing){activeView().blocks.escape();refocus()}
       else return;
       e.stopPropagation();e.preventDefault()
     }
@@ -1013,7 +1017,7 @@ window.tiny=(op,d={})=>{
  }
  case 'paste':{
    const input=document.activeElement;
-   if(input.matches('input[type=text],input:not([type])')){
+   if(input.matches('input[type=text],input[type=search],input:not([type])')){
      input.setRangeText(d.text,input.selectionStart,input.selectionEnd,'end');input.dispatchEvent(new Event('input',{bubbles:true}))
    }else if($('#shade').hidden)paste(activeView(),d.text);break
  }
