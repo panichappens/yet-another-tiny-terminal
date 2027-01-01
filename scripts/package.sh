@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+minimum=$(plutil -extract LSMinimumSystemVersion raw Info.plist)
 name="yatt-$version-arm64.dmg"
 mkdir -p dist check.noindex
 tmp=$(mktemp -d "$PWD/check.noindex/package.XXXXXXXX")
@@ -13,6 +14,7 @@ cleanup() {
   rm -rf "$tmp"
 }
 trap cleanup EXIT
+trap 'echo "DMG verification failed at scripts/package.sh line $LINENO" >&2' ERR
 QA=0 BUILD_DIR="$tmp/build" bash build.sh
 mkdir "$tmp/image" "$mount"
 ditto "$tmp/build/yatt.app" "$tmp/image/yatt.app"
@@ -25,13 +27,24 @@ app="$mount/yatt.app"
 codesign --verify --deep --strict "$app"
 test "$(readlink "$mount/Applications")" = /Applications
 test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$version"
+test "$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")" = "$minimum"
 test ! -e "$app/Contents/Resources/qa.js"
 for tool in yatt yattfetch; do
   binary="$app/Contents/MacOS/$tool"
   test -x "$binary"
   test "$(lipo -archs "$binary")" = arm64
+  codesign --verify --strict "$binary"
+  xcrun vtool -show-build "$binary" | awk -v target="$minimum" '
+    $1 == "platform" && $2 == "MACOS" { mac = 1 }
+    $1 == "minos" && $2 == target { version = 1 }
+    END { exit !(mac && version) }
+  '
 done
-env -u TERM_PROGRAM -u TERM_PROGRAM_VERSION "$app/Contents/MacOS/yattfetch" --full | grep -F "yatt $version"
+if [[ "$(uname -m)" == arm64 ]]; then
+  env -u TERM_PROGRAM -u TERM_PROGRAM_VERSION "$app/Contents/MacOS/yattfetch" --full | grep -F "yatt $version"
+else
+  echo "Cross-compiled for Apple silicon. Skipping native yattfetch execution."
+fi
 hdiutil detach -quiet "$mount"
 mounted=false
 mv "$tmp/$name" dist/

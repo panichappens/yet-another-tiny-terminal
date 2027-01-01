@@ -16,9 +16,13 @@ Use an Apple silicon Mac running macOS 14.2 or newer with Xcode Command Line Too
 | `bash scripts/check.sh` | Bundle metadata, shell and JavaScript syntax, translations, documentation links and changelog |
 | `bash test.sh` | A real WKWebView with PTYs, two launches, a disposable Git repository and a separate home folder |
 | `bash build.sh` | Apple silicon build of the app and yattfetch |
-| `bash scripts/package.sh` | Disk image, read-only mount, signature verification, arm64-only binaries, version and SHA-256 |
+| `bash scripts/package.sh` | Disk image, read-only mount, signatures, arm64-only binaries, minimum macOS version, release version and SHA-256 |
 
 Run the UI tests in a logged-in macOS desktop session. Test data and screenshots stay in `check.noindex/`. The GitHub Actions workflow runs checks for feature branches, release branches, main, pull requests and version tags. Each successful run retains its DMG and checksum for 14 days.
+
+Automatic jobs cross-compile on a macOS 26 Intel host. The installer contains only arm64 code. CI checks the architecture, signatures and minimum macOS version of both executables in the mounted image. It also checks the app version and the Applications shortcut.
+
+Before tagging, run `bash test.sh` and `bash scripts/package.sh` on Apple silicon. Alternatively, open **Actions → Build and release → Run workflow**, select the release branch and choose `macos-26` or `macos-15`. These native hosts also run the two app launches and execute yattfetch inside the DMG. The job summary records which tests ran.
 
 ## Cut a release
 
