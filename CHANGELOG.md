@@ -6,10 +6,25 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
-- Open a folder from Finder or with `yatt .`. Target tabs, splits and workspaces with the CLI.
-- Inspect local TCP ports, follow conflicts to a pane and stop a verified yatt child after confirmation.
-- Create and reopen Git worktrees as workspaces, with optional layout reuse and guarded removal.
+## [1.2.0] - 2027-01-01
 
+### English
+
+- Open a project with “yatt .” or from Finder. Choose a tab, split or workspace from the command line.
+- Find a busy local port, jump to its pane and ask the process to stop after confirmation.
+- Open Git worktrees in separate workspaces. Copy the project layout without replaying commands.
+
+### Русский
+
+- Открывай проекты из Finder или командой «yatt .». Выбирай вкладку, панель или пространство из командной строки.
+- Узнай, кто занял локальный порт, перейди в нужную панель или останови процесс после подтверждения.
+- Работай с ветками Git в отдельных пространствах через Worktrees. Копируй раскладку проекта без повторного запуска команд.
+
+### Installation and project news
+
+- On yatt 1.1.0, choose **yatt → Check for Updates…**. From 1.0.0, replace the app once using the DMG. Requires Apple silicon and macOS 14.2 or newer. This build is ad hoc signed without Apple notarization.
+- Homebrew links the CLI. For a DMG installation, open **Settings → Behavior → yatt command** to link it in `~/.local/bin`. The command works inside yatt without extra setup.
+- С версии 1.1.0 обновись через **yatt → Проверить обновления…**. Для версии 1.0.0 установи DMG вручную. Внутри yatt команда доступна сразу. Для других терминалов открой **Настройки → Поведение → Команда yatt** или установи приложение через Homebrew.
 - Install yatt on Apple silicon with `brew install --cask panichappens/tap/yatt` from the [Homebrew tap](https://github.com/panichappens/homebrew-tap).
 - yatt is now available under the [MIT License](LICENSE). New builds include a copy in `yatt.app/Contents/Resources/LICENSE.txt`.
 - Try the [yatt demo](https://panichappens.github.io/yet-another-tiny-terminal/) in English or Russian before downloading the app. Commands run in a simulated terminal in your browser.
@@ -68,6 +83,7 @@ Download **yatt-1.1.0-arm64.dmg** and replace the old app once. Finish your runn
 
 [English guide](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.0.0/README.md) · [На русском](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.0.0/README-RU.md)
 
-[Unreleased]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/panichappens/yet-another-tiny-terminal/releases/tag/v1.0.0
