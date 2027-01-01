@@ -10,7 +10,11 @@ scratch=$(mktemp -d "$out/.build.XXXXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 app="$scratch/yatt.app"
 resources="$app/Contents/Resources"
+bash scripts/sparkle.sh "$scratch/upstream"
+mkdir -p "$app/Contents/Frameworks"
+ditto --arch arm64 "$scratch/upstream/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
 mkdir -p "$app/Contents/MacOS" "$resources"/{ui,vendor,bin,shell}
+cp "$scratch/upstream/LICENSE" "$resources/vendor/Sparkle-LICENSE.txt"
 cp Info.plist "$app/Contents/"
 cp AppIcon.icns "$resources/"
 cp ui/*.css ui/*.js ui/index.html ui/en.json FrostMark.svg "$resources/ui/"
@@ -23,7 +27,8 @@ swift_flags=(-target "$target" -O -module-cache-path "$PWD/check.noindex/cache")
 clang -target "$target" -O2 -Wall "-DYATT_VERSION=\"$version\"" -c PTY.c -o "$scratch/PTY.o"
 swiftc "${swift_flags[@]}" -framework IOKit Fetch.swift -o "$app/Contents/MacOS/yattfetch"
 swiftc "${swift_flags[@]}" -import-objc-header PTY.h -framework Quartz -framework WebKit \
-  -framework Carbon -framework UserNotifications main.swift Session.swift Files.swift Git.swift \
+  -F "$app/Contents/Frameworks" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
+  -framework Carbon -framework UserNotifications main.swift Session.swift Files.swift Git.swift Updates.swift \
   "$scratch/PTY.o" -o "$app/Contents/MacOS/yatt"
 for executable in yattfetch yatt; do
   [[ "$(lipo -archs "$app/Contents/MacOS/$executable")" == arm64 ]] || {

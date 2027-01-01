@@ -27,8 +27,21 @@ app="$mount/yatt.app"
 codesign --verify --deep --strict "$app"
 test "$(readlink "$mount/Applications")" = /Applications
 test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$version"
+test "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" = "$(plutil -extract CFBundleVersion raw Info.plist)"
 test "$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")" = "$minimum"
 test ! -e "$app/Contents/Resources/qa.js"
+framework="$app/Contents/Frameworks/Sparkle.framework"
+test -f "$app/Contents/Resources/vendor/Sparkle-LICENSE.txt"
+codesign --verify --deep --strict "$framework"
+test -x "$framework/Sparkle"
+test -x "$framework/Autoupdate"
+while IFS= read -r -d '' binary; do
+  test "$(lipo -archs "$binary")" = arm64
+done < <(find "$framework" -type f -perm -111 -print0)
+plutil -extract SUPublicEDKey raw "$app/Contents/Info.plist" | cmp - <(plutil -extract SUPublicEDKey raw Info.plist)
+for key in SUVerifyUpdateBeforeExtraction SURequireSignedFeed SURequireFeedBundleIdentifier; do
+  test "$(plutil -extract "$key" raw "$app/Contents/Info.plist")" = true
+done
 for tool in yatt yattfetch; do
   binary="$app/Contents/MacOS/$tool"
   test -x "$binary"
