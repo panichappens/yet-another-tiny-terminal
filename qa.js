@@ -112,11 +112,14 @@
    tabs[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
    check(!$('.behavior').hidden&&document.activeElement===tabs[1]&&undo.hidden,'keyboard page navigation');
    field('shortcut').click();field('notify').click();
+   check(field('autoUpdates').checked&&model.prefs.autoUpdates,'daily update checks default to on');
+   field('autoUpdates').click();
+   check(model.prefs.autoUpdates===false,'disable update checks');
    check(!model.prefs.shortcut&&model.prefs.notify,'behavior switches');
    tabs[0].click();undo.click();
    check(undo.disabled&&sample.dataset.cursor===initial.cursor&&v.term.options.fontSize===initial.size,'restore preview and terminal');
    check(!model.prefs.shortcut&&model.prefs.notify,'visual undo leaves behavior alone');
-   tabs[1].click();field('shortcut').click();field('notify').click();
+   tabs[1].click();field('shortcut').click();field('notify').click();field('autoUpdates').click();
    check(JSON.stringify(initial)===JSON.stringify(model.prefs),'restore all values');
    await wait(180);watcher.dispose();
    check(terminals.size===count&&v.pid===pid&&sent===0,'preview spawned a session or sent input');
@@ -452,6 +455,7 @@
    if(model.spaces.length>1){
      check(!welcomeView&&$('#welcome').inert&&!$('#welcome').classList.contains('visible'),'welcome is first launch only');
      check(model.prefs.mode==='dark','persist Dark');
+     check(model.prefs.autoUpdates===false,'daily checks stay off after relaunch');
      check(model.prefs.language==='en'&&document.documentElement.lang==='en'&&$('#settings').textContent==='Settings','persist English');
      qa('PASS English on relaunch',{language:'en'});
      check(model.templates[0]?.name==='Разработка'&&model.favorites[0]?.name==='Проверить индекс','persist favorites and templates');
@@ -760,6 +764,9 @@
    action('prefs');const sz=$('[data-setting=size]');sz.value=15;sz.oninput();check(v.term.options.fontSize===15,'font');dismiss();
    preferences('blockStyle');$('.block-options input[value=section]').click();dismiss();
    preferences('language');$('.languages [value=en]').click();dismiss();
+   preferences('autoUpdates');
+   check(document.activeElement.dataset.setting==='autoUpdates','jump to automatic updates');
+   document.activeElement.click();dismiss();
    await wait(300);save();await wait(300);
    qa('PASS split, Git branch, settings, search and paste guard',{exit:0})
  }

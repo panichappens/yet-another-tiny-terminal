@@ -14,11 +14,17 @@ yatt is a macOS terminal for people who start with a single zsh tab and end up r
 ## Install
 
 1. Download the **arm64** `.dmg` and its matching `.sha256` file from [Releases](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest).
-2. Verify the download in the folder containing both files. For version 1.0.0, run `shasum -a 256 -c yatt-1.0.0-arm64.dmg.sha256`. Continue only if it reports `OK`.
+2. Verify the download in the folder containing both files. For version 1.1.0, run `shasum -a 256 -c yatt-1.1.0-arm64.dmg.sha256`. Continue only if it reports `OK`.
 3. Open the image, drag **yatt** into **Applications**, eject the image and launch yatt.
 
 > [!IMPORTANT]
 > The app is ad hoc signed. It has no Developer ID signature or Apple notarization. macOS may block the first launch. A checksum checks the download against the published file. For more information, see [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445). You can also [build locally](#build-locally).
+
+### Updates
+
+**Coming from 1.0.0?** Finish your commands, quit yatt and replace it once using the DMG. Starting with 1.1.0, yatt checks GitHub Releases daily while running. Open **yatt → Check for Updates…** to check manually. You can turn off daily checks in **Settings → Behavior**.
+
+Read the release notes and choose **Later** or **Install on Quit**. The second option downloads the update and waits for you to quit normally. Finish any running commands before quitting. [Sparkle](https://sparkle-project.org/) verifies both the update feed and the downloaded image. Checks contact GitHub with the app version and standard network metadata. Shell history, commands and workspace contents stay on your Mac.
 
 ## Try it in a minute
 
@@ -87,7 +93,7 @@ Quitting ends terminal processes. Reopening restores the layout and directories 
 
 ## Build locally
 
-Use a Mac with Apple silicon, Xcode Command Line Tools and Git 2.30 or later for this [SHA-256 repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories#about-sha-256-repositories). The repository includes [xterm.js and its add-ons](vendor/) with their license files. Building requires no npm install.
+Use a Mac with Apple silicon, Xcode Command Line Tools and Git 2.30 or later for this [SHA-256 repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories#about-sha-256-repositories). The repository includes [xterm.js and its add-ons](vendor/) with their license files. The first build fetches a pinned Sparkle release and verifies its SHA-256. Building requires no npm install.
 
 ```sh
 git clone https://github.com/panichappens/yet-another-tiny-terminal.git

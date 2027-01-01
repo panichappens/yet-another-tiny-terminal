@@ -47,7 +47,7 @@ function preferences(key,originalLook){
      const tab=tabs.children[i];tab.tabIndex=i===index?0:-1;
      tab.setAttribute('aria-selected',String(index===i))
    });
-   $('.settings-sample').hidden=index===2;pages[index].scrollTop=0;undo.hidden=index!==0;
+   $('.settings-sample').hidden=index!==0;pages[index].scrollTop=0;undo.hidden=index!==0;
    if(focus)tabs.children[index].focus()
  }
  pages.forEach((section,i)=>{
@@ -72,7 +72,7 @@ function preferences(key,originalLook){
    if(k==='mode')refreshAppearance();
    else if(k==='blockStyle')document.documentElement.dataset.blockStyle=projectSetting(k);
    else if(k==='opacity')document.documentElement.style.setProperty('--glass',value+'%');
-   else if(k==='notify'||k==='shortcut'||k==='floatShortcut')uiTheme();
+   else if(['notify','shortcut','floatShortcut','autoUpdates'].includes(k))uiTheme();
    else if(visualKeys.includes(k)){
      const option={font:'fontFamily',size:'fontSize',cursor:'cursorStyle',blink:'cursorBlink'}[k];
      const t=termSettings();
@@ -160,12 +160,13 @@ function preferences(key,originalLook){
  row(behavior,tr(settingsCatalog.fetchMode[0]),fetchMode);
  toggle(behavior,'shortcut',tr('Быстрый вызов'),tr('⌥ Пробел показывает или скрывает окно, пока приложение запущено.'));
  toggle(behavior,'notify',tr('Завершение команд'),tr('Уведомлять, если команда заняла 15 секунд или дольше и ты работаешь в другом приложении.'));
+ toggle(behavior,'autoUpdates',tr('Проверять обновления'),tr('Раз в сутки через GitHub. Установка при выходе с твоего согласия.'));
  segments('language',tr('Язык'),[['en','English'],['ru','Русский']],controls);
  interfaceOptions(controls,toggle);
  const foot=el('div','prefs-foot'),done=button(tr('Готово'),dismiss,'','primary');
  foot.append(undo,el('div','spacer'),done);form.append(foot);
  form.onsubmit=e=>{e.preventDefault();dismiss()};
- const index=['language','floatShortcut','status'].includes(key)?2:['shellTheme','fetchMode','shortcut','notify'].includes(key)?1:0;
+ const index=['language','floatShortcut','status'].includes(key)?2:['shellTheme','fetchMode','shortcut','notify','autoUpdates'].includes(key)?1:0;
  activatePage(index,false);paintSettingsSample();syncUndo();
  const inputs=Array.from(pages[index].querySelectorAll('[data-setting]'));
  const requested=inputs.find(n=>n.dataset.setting===key&&(n.type!=='radio'||n.checked));

@@ -53,7 +53,7 @@ $$('[data-icon]').forEach(n=>n.prepend(icon(n.dataset.icon)));
 const projectColors=['Мята','Небо','Сирень','Персик','Коралл','Лайм','Роза'];
 const spaceIcons=['folder','terminal','code','server','cloud','box','bolt','star'];
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
-const prefsDefault={font:'Menlo',size:14,cursor:'bar',blink:true,opacity:77,mode:'system',blockStyle:'line',shellTheme:false,fetchMode:'off',shortcut:true,floatShortcut:false,notify:false,scrollback:10000};
+const prefsDefault={font:'Menlo',size:14,cursor:'bar',blink:true,opacity:77,mode:'system',blockStyle:'line',shellTheme:false,fetchMode:'off',shortcut:true,floatShortcut:false,notify:false,autoUpdates:true,scrollback:10000};
 const freshTabs=new WeakSet();
 const terminals=new Map(),surfaces=new Map(),selected=new Set(),pendingClose=new Map();
 const closedTabs=[],cloneSources=new Map(),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -135,7 +135,7 @@ function uiTheme(){
  };
  for(const k in vars)root.style.setProperty('--'+k,vars[k]);
  f.projects.forEach((value,i)=>root.style.setProperty('--swatch-'+i,value));
- post('style',{language:p.language,theme:dark?'dark':'light',system:followsSystem(),shortcut:p.shortcut,floatShortcut:p.floatShortcut,notify:p.notify})
+ post('style',{language:p.language,theme:dark?'dark':'light',system:followsSystem(),shortcut:p.shortcut,floatShortcut:p.floatShortcut,notify:p.notify,autoUpdates:p.autoUpdates})
 }
 function palette(){
  const {ansi,terminal}=currentPalette(),theme={...terminal};

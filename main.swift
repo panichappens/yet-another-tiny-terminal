@@ -1,4 +1,5 @@
 import AppKit
+import Sparkle
 import Darwin
 import UserNotifications
 import WebKit
@@ -78,6 +79,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
   WKNavigationDelegate, UNUserNotificationCenterDelegate
 {
   var window: NSWindow!, web: WebTerminal!, effect: NSVisualEffectView!
+  private var updater: SPUUpdater?
+  private var updateError: Error?
   var normalFrame: NSRect?, floatShortcut = false
   lazy var previewWindow: PreviewWindow = {
     let p=PreviewWindow(contentRect:NSRect(x:0,y:0,width:740,height:500),
@@ -164,6 +167,16 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     }
     backdrop.addSubview(v)
     if !qa {
+      let updates = SPUUpdater(hostBundle: .main, applicationBundle: .main,
+                               userDriver: UpdatePanel(owner: w), delegate: nil)
+      do {
+        try updates.start()
+        let enabled = (layout["prefs"] as? Obj)?["autoUpdates"] as? Bool ?? true
+        if updates.automaticallyChecksForUpdates != enabled {
+          updates.automaticallyChecksForUpdates = enabled
+        }
+        updater = updates
+      } catch { updateError = error }
       UNUserNotificationCenter.current().delegate = self
       monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) {
         [weak self] e in
@@ -282,6 +295,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     a.addItem(
       withTitle: tr("О приложении {0}", appName),
       action: #selector(showAbout(_:)), keyEquivalent: "").target = self
+    a.addItem(withTitle: tr("Проверить обновления…"),
+              action: #selector(checkUpdates), keyEquivalent: "").target = self
     add(a, tr("Настройки…"), ",", "prefs")
     a.addItem(.separator())
     a.addItem(
@@ -346,6 +361,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     add(win, tr("Плавающее окно"), "\r", "float", [.command, .option])
     for n in 1...9 { add(win, tr("Вкладка {0}", String(n)), String(n), "tab\(n)") }
     app.mainMenu = bar
+  }
+  @objc private func checkUpdates() {
+    if let updateError { app.presentError(updateError); return }
+    updater?.checkForUpdates()
   }
   @objc func showAbout(_ sender: NSMenuItem) {
     let style = NSMutableParagraphStyle()
@@ -586,6 +605,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         ? nil : NSAppearance(named: style == "light" ? .aqua : .darkAqua)
       effect.material = style == "light" ? .sidebar : .hudWindow
       if !qa {
+        if let enabled = o["autoUpdates"] as? Bool, let updater,
+          updater.automaticallyChecksForUpdates != enabled {
+          updater.automaticallyChecksForUpdates = enabled
+        }
         let shortcut = o["shortcut"] as? Bool == true
         if shortcut != hotkey {
           if shortcut {
@@ -614,6 +637,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
       print(text)
       if let expected = o["language"] as? String {
         let commands = app.mainMenu?.items.flatMap { $0.submenu?.items ?? [] } ?? []
+        guard commands.contains(where: {
+          $0.action == #selector(checkUpdates) && $0.title == (expected == "en" ? "Check for Updates…" : "Проверить обновления…")
+        }), updater == nil else { print("QA update menu or isolation failed"); exit(11) }
         guard interfaceLanguage.code == expected,
           commands.first(where: { $0.representedObject as? String == "space" })?.title
             == (expected == "en" ? "New Workspace…" : "Новое пространство…")

@@ -6,6 +6,28 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
+## [1.1.0] - 2027-01-01
+
+### English
+
+- Check for updates from the yatt menu and read what changed in your preferred language.
+- Choose Install on Quit to keep working until you close yatt yourself.
+- Turn off daily GitHub checks in Settings → Behavior. Manual checks stay available.
+
+### Русский
+
+- Проверяй обновления в меню yatt и читай список изменений на выбранном языке.
+- Нажми «Установить при выходе» и продолжай работу. Обновление дождётся, пока ты закроешь yatt.
+- Ежедневную проверку GitHub можно отключить в «Настройки → Поведение». Ручная проверка останется доступной.
+
+### Upgrading from 1.0.0
+
+Download **yatt-1.1.0-arm64.dmg** and replace the old app once. Finish your running commands before quitting. Future updates use a signed Sparkle feed and a signed disk image. Requires Apple silicon and macOS 14.2 or newer. The app is ad hoc signed and has no Apple notarization.
+
+Для перехода с 1.0.0 скачай **yatt-1.1.0-arm64.dmg** и один раз замени приложение вручную. Перед выходом заверши нужные команды. Следующие версии можно будет устанавливать из yatt. Подпись Sparkle не заменяет Developer ID и нотариализацию Apple.
+
+[English guide](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.1.0/README.md) · [На русском](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.1.0/README-RU.md)
+
 ## [1.0.0] - 2027-01-01
 
 **First public release of yatt — Yet Another Tiny Terminal.** Start in a single zsh tab and turn a group of live tabs into a workspace when you need one.
@@ -38,5 +60,6 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 [English guide](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.0.0/README.md) · [На русском](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.0.0/README-RU.md)
 
-[Unreleased]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/panichappens/yet-another-tiny-terminal/releases/tag/v1.0.0
