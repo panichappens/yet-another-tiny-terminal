@@ -5,7 +5,7 @@
   <a href="https://github.com/panichappens/yet-another-tiny-terminal/actions/workflows/ci.yml"><img alt="Build and release" src="https://github.com/panichappens/yet-another-tiny-terminal/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 </p>
 
-[English](README.md) · **Русский** · [Попробовать демо](https://panichappens.github.io/yet-another-tiny-terminal/) · [Скачать для macOS](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest) · [История изменений](CHANGELOG.md)
+[English](README.md) · **Русский** · [Попробовать демо](https://panichappens.github.io/yet-another-tiny-terminal/) · [Скачать для macOS](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest) · [Планы](ROADMAP-RU.md) · [История изменений](CHANGELOG.md)
 
 yatt — терминал для macOS на случай, когда начинаешь с одной вкладки zsh, а к вечеру работаешь уже над тремя проектами. Открытые вкладки можно объединить в пространства, найти команду по её выводу и держать под рукой небольшое плавающее окно.
 
