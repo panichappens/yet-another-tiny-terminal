@@ -54,12 +54,13 @@ jobs:
       - name: Exercise WebKit, PTYs, Git and session restore
         shell: bash
         run: |
-          set -o pipefail
-          if ! bash test.sh 2>&1 | tee "$RUNNER_TEMP/yatt-tests.log"; then
-            message=$(grep -E '^(ERROR |QA timeout|Title bar |Menu language mismatch|renderer stopped|.*: error: )' "$RUNNER_TEMP/yatt-tests.log" | tail -1 | cut -c1-400 || true)
-            echo "::error title=yatt tests::${message:-See the test log for details}"
+          bash test.sh 2>&1 | tee "$RUNNER_TEMP/yatt-tests.log" || {
+            code=${PIPESTATUS[0]}
+            tail -15 "$RUNNER_TEMP/yatt-tests.log" | cut -c1-220 | while IFS= read -r line; do
+              echo "::error title=yatt tests (exit $code)::${line//%/%25}"
+            done
             exit 1
-          fi
+          }
 
       - name: Build, mount and verify the universal disk image
         run: bash scripts/package.sh
