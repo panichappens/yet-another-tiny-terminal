@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
+- Install yatt on Apple silicon with `brew install --cask panichappens/tap/yatt` from the [Homebrew tap](https://github.com/panichappens/homebrew-tap).
 - yatt is now available under the [MIT License](LICENSE). New builds include a copy in `yatt.app/Contents/Resources/LICENSE.txt`.
 - Try the [yatt demo](https://panichappens.github.io/yet-another-tiny-terminal/) in English or Russian before downloading the app. Commands run in a simulated terminal in your browser.
 

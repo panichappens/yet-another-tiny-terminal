@@ -19,8 +19,9 @@ function yattLanding(root, options = {}) {
     gitText: ['Click the branch to review changes, switch branches and browse commits or stashes.',
               'Нажми на ветку, чтобы посмотреть изменения, переключить ветку, найти коммит или открыть stash.'],
     notes: ['Release notes ↗','Описание релиза ↗'], all: ['All releases ↗','Все версии ↗'],
-    steps: ['Download the disk image and checksum. Follow the guide to verify the file, then drag yatt to Applications.',
-            'Скачай DMG и контрольную сумму. Сверь её по инструкции, открой образ и перенеси yatt в «Программы».'],
+    copy: ['Copy', 'Копировать'], copied: ['Copied', 'Готово'], manual: ['Press ⌘C', 'Нажми ⌘C'],
+    steps: ['Prefer a DMG? Download the disk image and checksum. Follow the guide to verify the file, then drag yatt to Applications.',
+            'Для установки без Homebrew скачай DMG и контрольную сумму. Сверь её по инструкции, открой образ и перенеси yatt в «Программы».'],
     warning: ['This build has no Apple notarization or Developer ID signature. macOS may block the first launch.',
               'У этой сборки нет нотариализации Apple и подписи Developer ID. macOS может заблокировать первый запуск.'],
     install: ['Install on macOS', 'Установка на macOS'], disk: ['Download DMG', 'Скачать DMG'],
@@ -153,6 +154,24 @@ function yattLanding(root, options = {}) {
     modal.onclick=()=>modal.close();
     modal.onclose=()=>modal.remove();
     modal.showModal();
+  };
+  const command = find('.yt-brew code');
+  const copyButton = find('.yt-brew button');
+  let resetCopy;
+  copyButton.onclick = async () => {
+    clearTimeout(resetCopy);
+    try {
+      await navigator.clipboard.writeText(command.textContent);
+      copyButton.textContent = text('copied');
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(command);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      copyButton.textContent = text('manual');
+    }
+    resetCopy = setTimeout(() => { copyButton.textContent = text('copy'); }, 2500);
   };
   const menu = find('[data-menu]');
   function dropdown(open) {
