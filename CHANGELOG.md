@@ -6,6 +6,20 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
+### English
+
+- Preview project scripts from package.json, Makefile or justfile with ⌘⌥R. Run a trusted task in a new tab or split.
+- Reopen recent projects with ⌘⌥O. Zoom a pane with ⌘Return and press again to restore the layout.
+- Run yatt doctor to check your installation, shell and CLI.
+- The new update panel shows download progress. Choose to restart after verification or install on quit. yatt asks before stopping active jobs.
+
+### Русский
+
+- Нажми ⌘⌥R, чтобы выбрать скрипт из package.json, Makefile или justfile. Проверь команду и запусти её в новой вкладке или панели.
+- Вернись к недавнему проекту по ⌘⌥O. Нажми ⌘Enter, чтобы развернуть панель и вернуть раскладку повторным нажатием.
+- Проверь установку, оболочку и команду yatt через yatt doctor.
+- В окне обновления виден ход загрузки. Выбери перезапуск после проверки или установку при выходе. Перед остановкой активных процессов yatt спросит разрешение.
+
 ## [1.2.1] - 2027-01-01
 
 ### English

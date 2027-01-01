@@ -35,6 +35,8 @@ resources="$app/Contents/Resources"
 test -x "$resources/bin/yatt"
 for lang in en ru; do plutil -lint "$resources/$lang.lproj/ServicesMenu.strings"; done
 cmp LICENSE "$resources/LICENSE.txt"
+cmp ui/projects.js "$resources/ui/projects.js"
+cmp shell/.zshrc "$resources/shell/.zshrc"
 test -s "$resources/vendor/Sparkle-LICENSE.txt"
 for notice in vendor/*-LICENSE.txt; do
   cmp "$notice" "$resources/$notice"

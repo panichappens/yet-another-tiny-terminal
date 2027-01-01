@@ -1,6 +1,6 @@
 #include <stdint.h>
 #include <sys/types.h>
-int tt_start(const char *dir, const char *tools, const char *testhome, int compact, const char *fetch, int cols, int rows, int *fd);
+int tt_start(const char *dir, const char *tools, const char *testhome, int compact, const char *fetch, const char *task, int cols, int rows, int *fd);
 void tt_size(int fd,int cols,int rows);
 int tt_busy(int fd,pid_t pid);
 int tt_has_jobs(pid_t pid);

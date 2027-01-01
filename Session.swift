@@ -25,10 +25,10 @@ final class Session {
   }
   init?(
     id: String, dir: String, cols: Int32, rows: Int32, tools: String, sandbox: String, compact: Bool,
-    fetchMode: String
+    projectCommand: String, fetchMode: String
   ) {
     var f: Int32 = -1
-    let child = tt_start(dir, tools, sandbox, compact ? 1 : 0, fetchMode, cols, rows, &f)
+    let child = tt_start(dir, tools, sandbox, compact ? 1 : 0, fetchMode, projectCommand, cols, rows, &f)
     guard child > 0 else { return nil }
     self.id = id
     self.pid = child

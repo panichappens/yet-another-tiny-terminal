@@ -105,7 +105,7 @@ function browseFiles(dir,initial){
  const up=iconAction(tr('На уровень выше'),'up',()=>load(folder.parent)),crumbs=el('div','crumbs');
  const hidden=iconAction(tr('Показать скрытые файлы'),'eye',()=>{dots=!dots;load(folder.path)});
  const finder=button('Finder',()=>fileAction('finder',folder.path),'folder');
- const open=button(tr('Новая вкладка'),()=>{dismiss();addTab(folder.path)},'plus','primary');
+ const open=button(tr('Новая вкладка'),()=>{dismiss();rememberProject(folder.path);addTab(folder.path)},'plus','primary');
  let folder,dots=false,selected=0,files=[],seq=0;
  header.append(up,crumbs,hidden);end.append(info,el('div','spacer'),finder,open);
  form.append(header,input,list,end);

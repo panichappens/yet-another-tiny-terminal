@@ -24,7 +24,8 @@ function setLanguage(language){
  document.documentElement.lang=model.prefs.language;
  for(const update of staticLabels)update();
  for(const v of terminals.values()){
-   v.node.querySelector('.phead button').title=tr('Закрыть панель');
+   labelZoom(v.t,v.node);
+   v.node.querySelector('.phead button:last-child').title=tr('Закрыть панель');
    v.blocks.relabel()
  }
 }

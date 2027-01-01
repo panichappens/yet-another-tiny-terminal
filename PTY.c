@@ -16,7 +16,7 @@
 
 static int overridden(const char *v, int test) {
   const char *keys[] = {"TERM=", "TERM_PROGRAM=", "TERM_PROGRAM_VERSION=", "COLORTERM=", "TINY_TERMINAL_MARK=",
-    "YATT_NEW_TAB_FETCH=", "PATH=", "PWD=", "OLDPWD=", "SHLVL=", "LC_TERMINAL=", "LC_TERMINAL_VERSION=", "TERM_SESSION_ID=",
+    "YATT_NEW_TAB_FETCH=", "YATT_PROJECT_COMMAND=", "PATH=", "PWD=", "OLDPWD=", "SHLVL=", "LC_TERMINAL=", "LC_TERMINAL_VERSION=", "TERM_SESSION_ID=",
     "XPC_SERVICE_NAME=", "XPC_FLAGS=", "__CFBundleIdentifier=", "CFFIXED_USER_HOME=", NULL};
   for (size_t i=0;keys[i];i++) if (!strncmp(v,keys[i],strlen(keys[i]))) return 1;
   if(!strncmp(v,"ZDOTDIR=",8)||!strncmp(v,"TINY_USER_PROMPT=",17))return 1;
@@ -24,7 +24,7 @@ static int overridden(const char *v, int test) {
   if(test && (!strncmp(v,"HOME=",5)||!strncmp(v,"HISTFILE=",9)))return 1;
   return 0;
 }
-int tt_start(const char *dir, const char *tools, const char *testhome, int compact, const char *fetch, int cols, int rows, int *fd) {
+int tt_start(const char *dir, const char *tools, const char *testhome, int compact, const char *fetch, const char *task, int cols, int rows, int *fd) {
   const int test=testhome[0]!=0;
   char *args[]={"-zsh","-i",NULL};
   char **orig=*_NSGetEnviron();
@@ -45,6 +45,13 @@ int tt_start(const char *dir, const char *tools, const char *testhome, int compa
   asprintf(&path,"PATH=%s:%s",tools,getenv("PATH")?getenv("PATH"):"/usr/bin:/bin:/usr/sbin:/sbin");
   asprintf(&pwd,"PWD=%s",dir);
   env[n++]=path;env[n++]=pwd;
+  char *project=NULL;
+  if(task[0]){
+    if(asprintf(&project,"YATT_PROJECT_COMMAND=%s",task)<0){
+      free(path);free(pwd);free(env);return -1;
+    }
+    env[n++]=project;
+  }
   if(test){
     asprintf(&qaHost,"YATT_TEST_HOST=%d",getpid());env[n++]=qaHost;
     asprintf(&home,"HOME=%s",testhome);
@@ -70,7 +77,7 @@ int tt_start(const char *dir, const char *tools, const char *testhome, int compa
     write(2,msg,sizeof(msg)-1);_exit(127);
   }
   int err=errno;
-  free(qaHost);free(path);free(home);free(zdot);free(original);free(pwd);free(env);
+  free(project);free(qaHost);free(path);free(home);free(zdot);free(original);free(pwd);free(env);
   if(pid>0){
     fcntl(*fd,F_SETFD,FD_CLOEXEC);
     fcntl(*fd,F_SETFL,fcntl(*fd,F_GETFL)|O_NONBLOCK);

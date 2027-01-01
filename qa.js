@@ -564,12 +564,68 @@
    check(splitView.git.count===2,'main edits survived');
    qa('PASS Finder services, worktree create, layout, CLI workspace, jump, clean removal and ignored file guard');
  }
+ async function verifyProjects(original,simple){
+   const root=home+'/Studio';
+   hideWelcome();
+   launchRequest({mode:'open',path:root+'/src'});
+   const view=activeView(),t=activeTab();
+   await until(()=>simple(view)&&view.pid,'project ready');
+   check(model.recentProjects[0]===root+'/src','folder recorded');
+   action('scripts');await until(()=>$('.script-row'),'discover scripts');
+   check($$('.script-row').length===6&&$('.project-path').textContent==='~/Studio','static discovery and parent');
+   await changeSystem('dark');await capture('scripts-ru');
+   dismiss();setLanguage('en');action('scripts');await until(()=>$('.script-row'),'scripts in English');
+   await changeSystem('light');await capture('scripts-en');
+   check($('.script-preview code').textContent==='npm run build','preview');
+   const choose=async(name,side)=>{
+     if(!$('.script-row')){action('scripts');await until(()=>$('.script-row'),'open scripts')}
+     const search=$('.project-search input');search.value=name;search.oninput();
+     check($$('.script-row').length===1,'query '+name);
+     $(side?'.run-side':'.run-tab').click();
+     await until(()=>activeView()!==view&&activeView()?.pid,'run '+name+' '+$('#toast').textContent);
+     return activeView()
+   };
+   const npm=await choose('test:unit',false);
+   await until(()=>output(npm).includes('ARGS_npm run test:unit')&&simple(npm),'npm run with args');
+   check(activeTab()!==t&&npm.n.cwd===root,'separate tab at root');
+   action('close');await until(()=>activeView()===view,'close script');
+   action('restore');await until(()=>activeView()!==view&&simple(activeView()),'fresh tab');
+   check(!output(activeView()).includes('ARGS_'),'no repeated script');
+   action('close');await until(()=>activeView()===view,'close restored');
+   const make=await choose('lint',true);
+   await until(()=>output(make).includes('MADE_42')&&simple(make),'real make');
+   check(t===activeTab()&&leaves(t.root).length===2,'split script');
+   const before=JSON.stringify(t.root),pids=[view.pid,make.pid];
+   action('zoom');
+   check(view.host.clientWidth===0&&make.host.clientWidth>700,'zoom active pane');
+   action('prevPane');check(view.host.clientWidth>700&&make.host.clientWidth===0,'zoom follows focus');
+   view.node.querySelector('.pane-zoom').click();
+   check(JSON.stringify(t.root)===before&&make.host.clientWidth>0&&view.pid===pids[0]&&make.pid===pids[1],'restore ratio and PTYs');
+   action('vertical');await until(()=>simple(activeView()),'nested pane');
+   action('zoom');check(make.host.clientWidth===0&&view.host.clientWidth===0,'nested zoom');
+   action('close');await until(()=>leaves(t.root).length===2,'close zoomed pane');
+   check(!zoomedTabs.has(t)&&make.host.clientWidth>0,'unzoom after close');
+   choosePane(t,view.n.id);
+   const just=await choose('preview',false);
+   await until(()=>output(just).includes('ARGS_just --justfile justfile preview')&&simple(just),'just args');
+   input(just,'yatt doctor');await until(()=>output(just).includes('External CLI')&&simple(just),'local doctor');
+   check(!JSON.stringify(model).includes('ticket'),'no script ticket in layout');
+   rememberProject(root);rememberProject(root);
+   check(model.recentProjects.length===2,'recent unique projects');
+   action('recentProjects');await capture('recent-en');
+   $('.project-open').click();await until(()=>$('#shade').hidden,'reopen recent');
+   check(space().tabs.length===3,'reuse matching pane');
+   action('recentProjects');$('.forget-project').click();check(model.recentProjects.length===1,'forget project');
+   $('.clear-recents').click();check(!model.recentProjects.length,'clear recent list');dismiss();
+   qa('PASS project scripts, tab/split, no replay, recent folders, nested zoom and doctor',{exit:0})
+ }
  async function run(){
    await until(()=>ready&&activeView()?.pid,'boot');
    const v=activeView();await wait(450);
    const simple=view=>view.blocks.emptyPrompt()&&!output(view).includes('THEME_RIGHT');
    await until(()=>simple(v),'single-line prompt on launch');
    checkAppearance();
+   if(home.endsWith('/projects/qa-home')){await verifyProjects(v,simple);return}
    if(home.endsWith('/cli-brew/qa-home')){
      check(welcomeView===v&&v.cliState==='ready'&&$('#cli-offer').hidden,'Homebrew link detected');
      preferences('cli');
