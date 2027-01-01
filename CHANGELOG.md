@@ -6,19 +6,28 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
+## [1.4.0] - 2027-01-01
+
 ### English
 
 - Press ⌘⌥J to find workspace processes, see ports, jump to output and stop or restart a task.
 - Save a launch plan with ⌘⌥L. Review commands and folders, then start up to eight tasks in tabs or panes.
 - Pin commands to a workspace from History and insert them from the command palette.
 - Command-click Python, TypeScript and Swift errors to open the source line, or follow a local server URL.
+- The cursor now disappears when a pane loses focus.
 
 ### Русский
 
-- В ⌘⌥J видны процессы пространства и их порты. Перейди к выводу, останови или перезапусти задачу.
+- Нажми ⌘⌥J, чтобы увидеть процессы пространства и их порты. Перейди к выводу, останови или перезапусти задачу.
 - Создай сценарий через ⌘⌥L. Проверь команды и папки, затем запусти до восьми задач во вкладках и панелях.
 - Закрепляй команды за пространством в истории и вставляй их из палитры команд.
 - Нажми ⌘ и щёлкни по ошибке Python, TypeScript или Swift, чтобы перейти к строке в файле. Так же открываются локальные ссылки.
+- При потере фокуса курсор скрывается без рамки.
+
+### Launch and privacy
+
+- Launch plans start independent commands in new zsh sessions. Only run plans you trust. Plans and pins are stored as plain text on your Mac. Keep secrets out of both.
+- Сценарии запускают независимые команды в новых сеансах zsh. Проверяй их перед запуском. Сценарии и закреплённые команды сохраняются на Mac открытым текстом. Не добавляй пароли и токены.
 
 ### Website and design
 
@@ -130,7 +139,8 @@ Download **yatt-1.1.0-arm64.dmg** and replace the old app once. Finish your runn
 
 [English guide](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.0.0/README.md) · [На русском](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.0.0/README-RU.md)
 
-[Unreleased]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.1.0...v1.2.0

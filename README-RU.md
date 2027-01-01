@@ -26,7 +26,7 @@ brew install --cask panichappens/tap/yatt
 ### DMG
 
 1. Скачай образ `.dmg` для **Apple silicon (arm64)** и соответствующий файл `.sha256` из [последнего релиза](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest).
-2. Проверь загрузку в папке с обоими файлами. Для версии 1.3.0 выполни `shasum -a 256 -c yatt-1.3.0-arm64.dmg.sha256`. Продолжай, только если увидишь `OK`.
+2. Проверь загрузку в папке с обоими файлами. Для версии 1.4.0 выполни `shasum -a 256 -c yatt-1.4.0-arm64.dmg.sha256`. Продолжай, только если увидишь `OK`.
 3. Открой образ, перетащи **yatt** в **Программы**, извлеки образ и запусти приложение.
 
 > [!IMPORTANT]
