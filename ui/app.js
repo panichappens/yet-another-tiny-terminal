@@ -207,6 +207,41 @@ function enableFetchMark(term){
    return true
  })
 }
+// The shell reports a hint only. Installation always requires a user click.
+let offerCLI=false,cliPending=false,cliInstalled=false;
+function refreshCLI(){
+ const state=cliInstalled?'ready':activeView()?.cliState;
+ const canSetup=state==='setup'||state==='path';
+ const hint={
+   ready:tr('Команда уже доступна в других терминалах.'),
+   setup:tr('Создать ссылку ~/.local/bin/yatt и добавить ~/.local/bin в PATH через ~/.zshrc.'),
+   path:tr('Создать ссылку ~/.local/bin/yatt. Папка уже есть в PATH.'),
+   custom:tr('Используется другой ZDOTDIR. Настрой PATH в своём файле .zshrc.'),
+   conflict:tr('В PATH уже есть другая команда yatt.')
+ }[state]||tr('Проверяем PATH в zsh…');
+ $('#cli-offer').hidden=!offerCLI||!canSetup;
+ $('#cli-detail').textContent=hint;
+ $('#cli-setup').disabled=$('#cli-skip').disabled=cliPending;
+ const button=$('.install-cli');
+ if(button){
+   button.disabled=!canSetup||cliPending;
+   button.querySelector('span').textContent=state==='ready'?tr('Готово'):tr('Настроить');
+   $('#hint-cli').textContent=hint
+ }
+}
+function skipCLI(){
+ offerCLI=false;$('#cli-offer').hidden=true;refocus()
+}
+async function configureCLI(){
+ const state=activeView()?.cliState;
+ if(cliPending||cliInstalled||!['setup','path'].includes(state))return;
+ cliPending=true;refreshCLI();
+ const result=await nativeQuery('installCLI',{pathReady:state==='path'});
+ cliPending=false;
+ if(result.ok){cliInstalled=true;skipCLI()}
+ refreshCLI();
+ notice(result.error||tr('Готово. Попробуй «yatt .» в новой вкладке другого терминала.'))
+}
 // The welcome screen belongs to the window, never to the shell's output.
 function showWelcome(){
  const current=activeView(),buffer=current?.term.buffer.active;
@@ -223,7 +258,7 @@ function showWelcome(){
 }
 function hideWelcome(){
  if(!welcomeView)return;
- welcomeView=null;
+ welcomeView=null;offerCLI=false;$('#cli-offer').hidden=true;
  const overlay=$('#welcome');
  overlay.inert=true;overlay.classList.remove('visible')
 }
@@ -785,7 +820,9 @@ function action(name){
 
 
 function setup(){
- for(const b of $$('#welcome button'))b.onclick=()=>action(b.dataset.action);
+ for(const b of $$('#welcome [data-action]'))b.onclick=()=>action(b.dataset.action);
+ $('#cli-skip').onclick=skipCLI;
+ $('#cli-setup').onclick=configureCLI;
  $('#sidebar').onclick=()=>action('sidebar');
  $('#badge').onclick=switcher;
  $('#newSpace').onclick=$('#create').onclick=()=>editSpace();
@@ -892,7 +929,7 @@ function boot(d){
  model.spaces.forEach(sortPinned);
  if(![...fonts,'Menlo','Monaco'].includes(model.prefs.font))model.prefs.font=prefsDefault.font;
  initExtras();setup();ready=true;render();if(d.floating)window.tiny('floating',{on:true});
- if(!d.layout.version&&!d.recover)showWelcome();
+ if(!d.layout.version&&!d.recover){offerCLI=true;showWelcome();refreshCLI()}
  if(d.recover){
    for(const s of model.spaces)for(const t of s.tabs)if(t!==activeTab()){
      const canvas=el('div','surface away');canvas.inert=true;canvas.append(layoutNode(t.root,t));surfaces.set(t.id,canvas);$('#deck').append(canvas);

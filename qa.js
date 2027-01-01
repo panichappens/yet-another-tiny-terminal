@@ -47,14 +47,14 @@
    check(v!==original&&space().tabs.length===2,'welcome protects existing output');
    await until(()=>v.pid&&simple(v),'preview shell');
    const welcome=$('#welcome'),visible=()=>welcome.classList.contains('visible')&&!welcome.inert;
-   check(visible()&&v===welcomeView,'manual greeting');
+   check(visible()&&v===welcomeView&&$('#cli-offer').hidden,'manual greeting without another CLI offer');
    qa('Check short welcome',{compactWindow:true});await until(()=>innerWidth<700,'compact welcome window');
    action('sidebar');
    await capture('welcome-compact');
    const area=welcome.getBoundingClientRect();
    const title=$('#welcome h1'),bounds=title.getBoundingClientRect();
    check(bounds.left>=area.left&&bounds.right<=area.right&&bounds.height<=Math.ceil(parseFloat(getComputedStyle(title).lineHeight)),'full title fits one line');
-   for(const b of $$('#welcome button')){
+   for(const b of $$('#welcome [data-action]')){
      const r=b.getBoundingClientRect();
      check(r.left>=area.left&&r.right<=area.right&&r.bottom<=area.bottom,'welcome fits compact pane');
      check(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===b,'clickable hint')
@@ -466,7 +466,9 @@
    input(server,'yatt --float');
    await until(()=>!$("#unfloat").hidden,'CLI float');action('float');
    await until(()=>$("#unfloat").hidden,'leave float');
-   post('installCLI');
+   preferences('cli');
+   check($('.install-cli').disabled&&$('#hint-cli').textContent.includes('already available'),'CLI detected after relaunch');
+   dismiss();
    input(server,'"$HOME/.local/bin/yatt" --version');
    await until(()=>output(server).includes('yatt '+window.qaVersion)&&server.blocks.emptyPrompt(),'CLI installation');
    qa('PASS CLI tab, split, symlink, help, float and existing pane');
@@ -568,6 +570,27 @@
    const simple=view=>view.blocks.emptyPrompt()&&!output(view).includes('THEME_RIGHT');
    await until(()=>simple(v),'single-line prompt on launch');
    checkAppearance();
+   if(home.endsWith('/cli-brew/qa-home')){
+     check(welcomeView===v&&v.cliState==='ready'&&$('#cli-offer').hidden,'Homebrew link detected');
+     preferences('cli');
+     check($('.install-cli').disabled,'no duplicate install');
+     qa('PASS Homebrew launcher without extra setup',{exit:0});return
+   }
+   if(home.endsWith('/cli-skip/qa-home')){
+     check(!$('#cli-offer').hidden,'offer on first launch');
+     setLanguage('en');refreshCLI();
+     qa('Compact CLI setup',{compactWindow:true});await until(()=>innerWidth<700,'compact CLI window');
+     action('sidebar');await capture('cli-compact');
+     for(const b of $$('.cli-actions button')){
+       const r=b.getBoundingClientRect();
+       check(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===b,'CLI offer buttons fit')
+     }
+     $('#cli-skip').click();hideWelcome();showWelcome();
+     check($('#cli-offer').hidden&&welcomeView===v,'skip persists on manual welcome');
+     preferences('cli');
+     check(!$('.install-cli').disabled&&$('#hint-cli').textContent.includes('~/.zshrc'),'retry in settings');
+     qa('PASS skip, compact layout and settings fallback',{exit:0});return
+   }
    if(model.spaces.length>1){
      check(!welcomeView&&$('#welcome').inert&&!$('#welcome').classList.contains('visible'),'welcome is first launch only');
      check(model.prefs.mode==='dark','persist Dark');
@@ -601,9 +624,13 @@
    await changeSystem('dark');
    await capture('initial-dark');
    await changeSystem('light');
-   check(welcomeView===v&&!$('#welcome').inert&&$$('#welcome button').length===3,'first-run welcome');
+   check(welcomeView===v&&!$('#welcome').inert&&$$('#welcome [data-action]').length===3,'first-run welcome');
    check(document.title==='yatt'&&$('#welcome h1').textContent==='Yet Another Tiny Terminal','yatt title and full welcome name');
    check(!output(v).includes('Yet Another Tiny Terminal')&&!output(v).includes('Новая вкладка')&&v.term.buffer.active.cursorY===0,'no welcome in scrollback');
+   check(!$('#cli-offer').hidden&&$('#cli-detail').textContent.includes('~/.zshrc'),'first-launch CLI disclosure');
+   $('#cli-setup').click();
+   await until(()=>cliInstalled&&$('#cli-offer').hidden,'one-click CLI setup');
+   check(welcomeView===v,'CLI setup leaves terminal ready');
    v.term.input('t',true);
    check(!welcomeView&&$('#welcome').inert,'first character hides greeting');
    await until(()=>currentLine(v)==='t','first character reaches zsh');

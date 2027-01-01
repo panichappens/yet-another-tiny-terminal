@@ -11,9 +11,34 @@ if [[ ${HISTFILE-} == "$_tt_boot_dir/.zsh_history" ]]; then
 fi
 typeset -g _tt_fetch_tool="$_tt_boot_dir/../bin/yattfetch"
 unset _tt_boot_dir _tt_dot_type _tt_user_dir
+typeset -g _tt_rc_dir=${ZDOTDIR-$HOME}
 if [[ -r ${ZDOTDIR-$HOME}/.zshrc ]]; then
   builtin source "${ZDOTDIR-$HOME}/.zshrc"
 fi
+
+# Report only the setup state. Ignore our private bin when looking for the
+# external launcher, including the symlink installed by a Homebrew cask.
+if [[ -o interactive && -t 1 ]]; then
+  function {
+    emulate -L zsh
+    local dir tool=$_tt_fetch_tool:h/yatt result=setup
+    [[ $_tt_rc_dir == "$HOME" ]] || result=custom
+    for dir in "$path[@]"; do
+      [[ $dir -ef ${tool:h} ]] && continue
+      [[ ${dir%/} == "$HOME/.local/bin" ]] && result=path
+      if [[ -x $dir/yatt && -f $dir/yatt ]]; then
+        if [[ $dir/yatt -ef $tool ]]; then
+          result=ready
+        else
+          result=conflict
+        fi
+        break
+      fi
+    done
+    builtin printf '\033]7714;cli;%s\007' "$result"
+  }
+fi
+unset _tt_rc_dir
 
 if [[ $TINY_USER_PROMPT != 1 ]]; then
   # Stop Powerlevel10k from rebuilding the old prompt on each redraw.

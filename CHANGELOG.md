@@ -6,6 +6,16 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
+### English
+
+- Set up “yatt .” for other terminals in one click on first launch after installing from the DMG. Add ~/.local/bin to your zsh PATH only if needed.
+- Skip setup and come back in Settings → Behavior. If your Homebrew launcher is ready, yatt skips the offer automatically.
+
+### Русский
+
+- После установки из DMG настрой «yatt .» для других терминалов одним нажатием при первом запуске. Папка ~/.local/bin добавится в PATH для zsh, только если её там ещё нет.
+- Настройку можно пропустить и вернуться к ней в «Настройки → Поведение». Если команда уже доступна через Homebrew, предложение не появится.
+
 ## [1.2.0] - 2027-01-01
 
 ### English

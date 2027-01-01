@@ -1,6 +1,6 @@
 'use strict';
 const settingsCatalog={
- cli:['Команда yatt','cli install path finder установить'],
+ cli:['Команда yatt','cli install setup path finder установить настроить'],
  language:['Язык','language English русский английский интерфейс interface'],
  floatShortcut:['Плавающее окно по ⌥ Пробел','float окно spotlight'],
  status:['Строка состояния','status bar папка размер git shell панель'],

@@ -134,18 +134,21 @@ extension App {
     for item in items { launch(userData == "create" ? "create" : "open", item.path) }
   }
 
-  // Never replace a file or edit shell startup scripts.
-  func installCLI() {
-    let dir = home.appendingPathComponent(".local/bin",isDirectory:true)
-    let link = dir.appendingPathComponent("yatt")
-    let target = resources.appendingPathComponent("bin/yatt")
-    var message = tr("Команда доступна в ~/.local/bin. Проверь PATH в другом терминале.")
-    do {
-      try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-      if (try? fm.destinationOfSymbolicLink(atPath: link.path)) != target.path {
-        try fm.createSymbolicLink(at:link,withDestinationURL:target)
+  func installCLI(_ token: String, pathReady: Bool) {
+    let setup = CLISetup(home: home, target: resources.appendingPathComponent("bin/yatt"))
+    DispatchQueue.global(qos: .userInitiated).async {
+      let result: Obj
+      do {
+        try setup.install(pathReady: pathReady)
+        result = ["ok": true]
+      } catch CLISetup.Failure.temporary {
+        result = ["error": tr("Перенеси yatt в «Программы» и запусти оттуда.")]
+      } catch CLISetup.Failure.profile {
+        result = ["error": tr("Не удалось обновить ~/.zshrc. Проверь права доступа и символические ссылки.")]
+      } catch {
+        result = ["error": tr("Не удалось создать ~/.local/bin/yatt. Проверь путь и права доступа.")]
       }
-    } catch { message = tr("Не удалось создать ~/.local/bin/yatt. Проверь путь и права доступа.") }
-    send("notice",["text":message])
+      DispatchQueue.main.async { self.respond(token, result) }
+    }
   }
 }

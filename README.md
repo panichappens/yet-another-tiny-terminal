@@ -92,7 +92,11 @@ yatt --version
 yatt --help
 ```
 
-For other terminals, the Homebrew cask links the command. With a DMG, choose **Settings → Behavior → yatt command → Install** and ensure `~/.local/bin` is on your PATH. This adds a symlink without changing shell configuration or replacing existing files. Use `yatt -- ./-project` for names starting with a dash.
+**In other terminals** the Homebrew cask links `yatt` automatically. With the DMG, click **Set Up** on [first launch](docs/images/cli-en.png), or choose **Settings → Behavior → yatt command → Set Up** later. **Skip** and typing in the terminal both leave your files untouched.
+
+Setup links `~/.local/bin/yatt` to the app. If zsh needs that directory in `PATH`, yatt appends a guarded entry to `~/.zshrc`. It keeps existing commands in their original order and never replaces an existing file. Open a new zsh tab in another terminal and try `yatt .`. For names starting with a dash, use `yatt -- ./-project`.
+
+If you manage dotfiles through symlinks or a custom `ZDOTDIR`, add the app’s `Contents/Resources/bin` directory to your shell’s PATH manually.
 
 ### Local Ports
 
@@ -128,7 +132,7 @@ Choose **English** or **Русский** in **Settings → Interface → Languag
 
 ## Sessions and privacy
 
-yatt uses the system zsh, a native PTY and a local WebKit view. It reads your zsh startup files and leaves them unchanged. The app has no telemetry.
+yatt uses the system zsh, a native PTY and a local WebKit view. Only the optional CLI setup can edit your zsh startup file. The app has no telemetry.
 
 Settings, layouts, templates and favorites live in `~/Library/Application Support/Tiny Terminal/layout.json`. **Favorites are stored in plain text.** Keep passwords and tokens out of them. History searches up to 500 completed blocks per open pane within the available scrollback. zsh manages its own history separately.
 
