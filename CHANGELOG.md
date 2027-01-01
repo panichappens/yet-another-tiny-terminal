@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
+## [1.3.0] - 2027-01-01
+
 ### English
 
 - Preview project scripts from package.json, Makefile or justfile with ⌘⌥R. Run a trusted task in a new tab or split.
@@ -109,7 +111,8 @@ Download **yatt-1.1.0-arm64.dmg** and replace the old app once. Finish your runn
 
 [English guide](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.0.0/README.md) · [На русском](https://github.com/panichappens/yet-another-tiny-terminal/blob/v1.0.0/README-RU.md)
 
-[Unreleased]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/panichappens/yet-another-tiny-terminal/compare/v1.0.0...v1.1.0
