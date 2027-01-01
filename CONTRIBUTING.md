@@ -2,7 +2,7 @@
 
 ## Develop
 
-Use an Apple silicon Mac running macOS 14.2 or newer with Xcode Command Line Tools. The checks also need Python 3 and Node.js. The app builds offline using the files in [vendor](vendor/).
+Use an Apple silicon Mac running macOS 14.2 or newer with Xcode Command Line Tools. The checks also need Python 3 and Node.js. The first build downloads Sparkle from its official GitHub release. [scripts/sparkle.sh](scripts/sparkle.sh) verifies the pinned SHA-256 on every build and caches the archive under `check.noindex/`. The remaining dependencies are in [vendor](vendor/).
 
 1. Update `main` and branch with `git switch -c feature/short-description`.
 2. Run `bash build.sh`. The app appears in `release.noindex/yatt.app`.
@@ -15,6 +15,7 @@ Use an Apple silicon Mac running macOS 14.2 or newer with Xcode Command Line Too
 | --- | --- |
 | `bash scripts/check.sh` | Bundle metadata, shell and JavaScript syntax, translations, documentation links and changelog |
 | `bash test.sh` | A real WKWebView with PTYs, two launches, a disposable Git repository and a separate home folder |
+| `python3 scripts/update-test/run.py` | A temporary signed feed on localhost, a disposable key and an actual install after the test host quits |
 | `bash build.sh` | Apple silicon build of the app and yattfetch |
 | `bash scripts/package.sh` | Disk image, read-only mount, signatures, arm64-only binaries, minimum macOS version, release version and SHA-256 |
 
@@ -22,7 +23,7 @@ Run the UI tests in a logged-in macOS desktop session. Test data and screenshots
 
 Automatic jobs cross-compile on a macOS 26 Intel host. The installer contains only arm64 code. CI checks the architecture, signatures and minimum macOS version of both executables in the mounted image. It also checks the app version and the Applications shortcut.
 
-Before tagging, run `bash test.sh` and `bash scripts/package.sh` on Apple silicon. Alternatively, open **Actions → Build and release → Run workflow**, select the release branch and choose `macos-26` or `macos-15`. These native hosts also run the two app launches and execute yattfetch inside the DMG. The job summary records which tests ran.
+Before tagging, run `bash test.sh`, `python3 scripts/update-test/run.py` and `bash scripts/package.sh` on Apple silicon. Alternatively, open **Actions → Build and release → Run workflow**, select the release branch and choose `macos-26` or `macos-15`. These native hosts run the two app launches, test Sparkle and execute yattfetch inside the DMG. The job summary records which tests ran.
 
 ## Cut a release
 
@@ -30,9 +31,9 @@ Use `release/MAJOR.MINOR.PATCH` for stabilization. The release tag must point to
 
 1. Branch from the tested main commit, for example `git switch -c release/1.1.0`.
 2. Set `CFBundleShortVersionString` in `Info.plist` to `1.1.0` and increase `CFBundleVersion`. The build reads the version from the plist. Update download examples in both guides.
-3. Move the relevant Unreleased notes under `## [1.1.0] - YYYY-MM-DD`. Include installation requirements and known limitations. Update the comparison links. Preview the exact GitHub notes with `python3 scripts/release_notes.py --tag v1.1.0`.
+3. Move the relevant Unreleased notes under `## [1.1.0] - YYYY-MM-DD`. Add plain-text bullet lists under `### English` and `### Русский` for Sparkle, at most 500 characters each. Use a separate heading for longer installation notes and limitations. Update the comparison links. Preview the exact GitHub notes with `python3 scripts/release_notes.py --tag v1.1.0`.
 4. Push the release branch and open a PR into main. Test the DMG from the run on a second Mac when possible. Put fixes on short-lived feature branches targeting the release branch.
-5. Merge with a merge commit or fast-forward so the release commit stays in both histories. Keep the release branch for the tag check. A squash merge creates a different commit.
+5. Merge the PR with a merge commit after **Checks and arm64 DMG** passes. Keep the release branch for the tag check. A squash merge creates a different commit.
 6. Tag the tested release commit and push the tag. Replace the example version with the one being shipped.
 
 ```sh
@@ -42,6 +43,8 @@ git tag -a v1.1.0 origin/release/1.1.0 -m "yatt 1.1.0"
 git push origin refs/tags/v1.1.0
 ```
 
-The [workflow](.github/workflows/ci.yml) checks the tag and both branch histories, runs the test suite, mounts the DMG and uploads it. A separate job with release write access downloads that exact artifact, verifies the checksum and publishes the matching changelog entry. A normal branch push or manual check never publishes a release.
+The [workflow](.github/workflows/ci.yml) checks the tag and both branch histories, builds and mounts the DMG and uploads it. The release job downloads that exact artifact, checks its checksum and signs both the DMG and `appcast.xml` using Sparkle. It verifies the DMG signature against the public key in `Info.plist` and checks the signed feed before publishing. The latest release must always include the feed. A normal branch push or manual check never publishes a release.
+
+The production key lives in the maintainer’s macOS Keychain and in the `SPARKLE_PRIVATE_KEY` secret of the `yatt-release` environment, restricted to tags matching `v*.*.*`. Keep a secure backup and never commit or log the private key. Changing the public key can strand existing installations. A fork needs its own key pair, bundle identifier, release URL and feed configuration before distributing builds.
 
 If a workflow fails, inspect the failing step before retrying. Keep published tags immutable. Ship a new patch version for changes to a published build.

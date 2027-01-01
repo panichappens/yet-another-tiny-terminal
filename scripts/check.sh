@@ -38,3 +38,4 @@ for doc in ("README.md", "README-RU.md", "CONTRIBUTING.md", "CHANGELOG.md"):
 print(f"Verified {len(catalog)} translations and local documentation links.")
 PY
 python3 scripts/test_release_notes.py
+python3 scripts/appcast.py --check

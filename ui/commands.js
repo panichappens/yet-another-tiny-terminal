@@ -13,7 +13,8 @@ const settingsCatalog={
  cursor:['Курсор','cursor линия блок черта подчёркивание'],
  blink:['Мигание курсора','cursor blink'],
  shortcut:['Быстрый вызов · ⌥ Пробел','shortcut hotkey сочетание клавиш поведение'],
- notify:['Уведомления о завершении команд от 15 с','notifications поведение']
+ notify:['Уведомления о завершении команд от 15 с','notifications поведение'],
+ autoUpdates:['Проверять обновления','обновления updates sparkle поведение']
 };
 function paletteEntries(){
  const rows=[],s=space(),t=activeTab(),v=activeView();
