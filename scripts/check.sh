@@ -4,7 +4,8 @@ cd "$(dirname "$0")/.."
 plutil -lint Info.plist
 for script in build.sh test.sh scripts/*.sh; do bash -n "$script"; done
 for script in bin/* shell/.zsh*; do zsh -fn "$script"; done
-for script in qa.js ui/*.js; do node --check "$script"; done
+for script in qa.js ui/*.js site/*.js; do node --check "$script"; done
+python3 -B site/test_build.py
 for script in bin/yattfetch bin/tinyfetch; do test -x "$script"; done
 python3 scripts/release_notes.py >/dev/null
 python3 - <<'PY'
