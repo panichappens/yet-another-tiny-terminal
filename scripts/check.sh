@@ -27,8 +27,4 @@ for doc in ("README.md", "readme-ru.md", "CONTRIBUTING.md", "CHANGELOG.md"):
             assert not url.startswith("/") and Path(url.split("#")[0]).exists(), (doc, url)
 print(f"Verified {len(catalog)} translations and local documentation links.")
 PY
-# An incorrect version must never publish a release.
-if python3 scripts/release_notes.py --tag v0.0.0-mismatch >/dev/null 2>&1; then
-  echo "Tag mismatch was accepted" >&2
-  exit 1
-fi
+python3 scripts/test_release_notes.py

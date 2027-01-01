@@ -87,7 +87,7 @@ Quitting ends terminal processes. Reopening restores the layout and directories 
 
 ## Build locally
 
-Use a Mac with Xcode Command Line Tools. The repository includes [xterm.js and its add-ons](vendor/) with their license files. Building requires no npm install.
+Use a Mac with Xcode Command Line Tools and Git 2.30 or later for this [SHA-256 repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories#about-sha-256-repositories). The repository includes [xterm.js and its add-ons](vendor/) with their license files. Building requires no npm install.
 
 ```sh
 git clone https://github.com/panichappens/yet-another-tiny-terminal.git
