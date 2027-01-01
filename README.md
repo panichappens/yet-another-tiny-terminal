@@ -26,7 +26,7 @@ The [yatt tap](https://github.com/panichappens/homebrew-tap) installs the same a
 ### DMG
 
 1. Download the **arm64** `.dmg` and its matching `.sha256` file from [Releases](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest).
-2. Verify the download in the folder containing both files. For version 1.1.0, run `shasum -a 256 -c yatt-1.1.0-arm64.dmg.sha256`. Continue only if it reports `OK`.
+2. Verify the download in the folder containing both files. For version 1.2.0, run `shasum -a 256 -c yatt-1.2.0-arm64.dmg.sha256`. Continue only if it reports `OK`.
 3. Open the image, drag **yatt** into **Applications**, eject the image and launch yatt.
 
 > [!IMPORTANT]
