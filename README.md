@@ -1,6 +1,6 @@
 <p align="center"><img src="Frost.svg" width="92" height="92" alt="yatt"></p>
 <h1 align="center">yatt</h1>
-<p align="center"><strong>Yet Another Tiny Terminal</strong> · macOS 14.2+ · Apple silicon &amp; Intel</p>
+<p align="center"><strong>Yet Another Tiny Terminal</strong> · macOS 14.2+ · Apple silicon (arm64)</p>
 <p align="center">
   <a href="https://github.com/panichappens/yet-another-tiny-terminal/actions/workflows/ci.yml"><img alt="Build and release" src="https://github.com/panichappens/yet-another-tiny-terminal/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 </p>
@@ -13,8 +13,8 @@ yatt is a macOS terminal for people who start with a single zsh tab and end up r
 
 ## Install
 
-1. Download the universal `.dmg` and its matching `.sha256` file from [Releases](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest). Choose the release asset with **universal** in its name.
-2. Verify the download in the folder containing both files. For version 1.0.0, run `shasum -a 256 -c yatt-1.0.0-universal.dmg.sha256`. Continue only if it reports `OK`.
+1. Download the **arm64** `.dmg` and its matching `.sha256` file from [Releases](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest).
+2. Verify the download in the folder containing both files. For version 1.0.0, run `shasum -a 256 -c yatt-1.0.0-arm64.dmg.sha256`. Continue only if it reports `OK`.
 3. Open the image, drag **yatt** into **Applications**, eject the image and launch yatt.
 
 > [!IMPORTANT]
@@ -87,7 +87,7 @@ Quitting ends terminal processes. Reopening restores the layout and directories 
 
 ## Build locally
 
-Use a Mac with Xcode Command Line Tools and Git 2.30 or later for this [SHA-256 repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories#about-sha-256-repositories). The repository includes [xterm.js and its add-ons](vendor/) with their license files. Building requires no npm install.
+Use a Mac with Apple silicon, Xcode Command Line Tools and Git 2.30 or later for this [SHA-256 repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories#about-sha-256-repositories). The repository includes [xterm.js and its add-ons](vendor/) with their license files. Building requires no npm install.
 
 ```sh
 git clone https://github.com/panichappens/yet-another-tiny-terminal.git
@@ -96,4 +96,4 @@ bash build.sh
 open release.noindex/yatt.app
 ```
 
-Run `bash scripts/check.sh` for static checks, `bash test.sh` for two isolated launches in a logged-in macOS desktop session, and `bash scripts/package.sh` for a universal disk image and checksum under `dist/`. See [Contributing](CONTRIBUTING.md) for tooling, branch names and release steps.
+Run `bash scripts/check.sh` for static checks, `bash test.sh` for two isolated launches in a logged-in macOS desktop session, and `bash scripts/package.sh` for an arm64 disk image and checksum under `dist/`. See [Contributing](CONTRIBUTING.md) for tooling, branch names and release steps.

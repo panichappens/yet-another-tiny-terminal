@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main, 'release/**']
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Apple silicon test host
+        type: choice
+        default: macos-26
+        options: [macos-26, macos-15]
 
 permissions:
   contents: read
@@ -16,8 +22,8 @@ concurrency:
 
 jobs:
   verify:
-    name: Checks, app tests and universal DMG
-    runs-on: macos-15
+    name: Checks, app tests and arm64 DMG
+    runs-on: ${{ inputs.runner == 'macos-15' && 'macos-15' || 'macos-26' }}
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -26,7 +32,9 @@ jobs:
           persist-credentials: false
 
       - name: Validate source, translations and documentation
-        run: bash scripts/check.sh
+        run: |
+          test "$(uname -m)" = arm64
+          bash scripts/check.sh
 
       - name: Match release branch, tag and changelog
         shell: bash
@@ -43,15 +51,23 @@ jobs:
           esac
 
       - name: Exercise WebKit, PTYs, Git and session restore
-        run: bash test.sh
+        shell: bash
+        run: |
+          bash test.sh 2>&1 | tee "$RUNNER_TEMP/yatt-tests.log" || {
+            code=${PIPESTATUS[0]}
+            tail -10 "$RUNNER_TEMP/yatt-tests.log" | cut -c1-220 | while IFS= read -r line; do
+              echo "::error title=yatt tests (exit $code)::${line//%/%25}"
+            done
+            exit 1
+          }
 
-      - name: Build, mount and verify the universal disk image
+      - name: Build, mount and verify the arm64 disk image
         run: bash scripts/package.sh
 
       - name: Save the tested installer and checksum
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: yatt-macos-universal
+          name: yatt-macos-arm64
           path: |
             dist/*.dmg
             dist/*.dmg.sha256
@@ -73,7 +89,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: yatt-macos-universal
+          name: yatt-macos-arm64
           path: dist
       - name: Verify the exact artifact and publish its release notes
         env:
@@ -81,7 +97,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/release_notes.py --tag "$GITHUB_REF_NAME" > notes.md
-          name="yatt-${GITHUB_REF_NAME#v}-universal.dmg"
+          name="yatt-${GITHUB_REF_NAME#v}-arm64.dmg"
           (cd dist && sha256sum --check "$name.sha256")
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --title "yatt ${GITHUB_REF_NAME#v}" --notes-file notes.md \
