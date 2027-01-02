@@ -8,7 +8,8 @@ function commandBlocks(v){
  let lens=null,automatic=null;
  let latest=null;
  let pending=null,review=null,current=null,hover=null,frame=0,dead=false,grid=null;
- const peeks=commandPeeks(v,layer,request,()=>pending);
+ const peeks=commandPeeks(v,layer,request,()=>pending,g=>
+   g.compact&&valid(g)?read(g.start.line,g.out.line):'');
  node.append(layer);
  const buffer=()=>term.buffer.active;
  const normal=()=>buffer().type==='normal';

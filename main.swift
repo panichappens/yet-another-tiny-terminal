@@ -258,6 +258,15 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     return true
   }
   func windowDidBecomeKey(_ n: Notification) { if ready { send("focus") } }
+  // App activation, not key-window changes: settings, menus and floating
+  // panels must not look like a switch to another application.
+  func applicationDidResignActive(_ n: Notification) { updatePeekVisibility() }
+  func applicationDidBecomeActive(_ n: Notification) { updatePeekVisibility() }
+  func windowDidMiniaturize(_ n: Notification) { updatePeekVisibility() }
+  func windowDidDeminiaturize(_ n: Notification) { updatePeekVisibility() }
+  private func updatePeekVisibility() {
+    if ready && !qa { peeks.background(!app.isActive || window.isMiniaturized) }
+  }
   func applicationDidChangeScreenParameters(_ notification: Notification) { peeks.arrange() }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
   func windowShouldClose(_ sender: NSWindow) -> Bool {

@@ -80,6 +80,14 @@ EOF
 echo 'TT_ORDER+=:login' > qa-home/.zlogin
 app="$PWD/../yatt.app/Contents"
 mkdir -p peek-fixture/qa-home
+cat > peek-fixture/qa-home/serve.py <<'EOF'
+import socket
+with socket.socket() as server:
+    server.bind(("127.0.0.1", 0))
+    server.listen()
+    print("Serving HTTP on 127.0.0.1 port", server.getsockname()[1])
+    input()
+EOF
 cat > peek-fixture/qa-home/.zshrc <<'EOF'
 peek_flood() {
   local choice

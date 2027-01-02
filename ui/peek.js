@@ -24,8 +24,12 @@ function peekTail(buffer,g,live){
 function peekHints(lines){
  const hints={};
  for(const text of lines){
-   const port=/(?:\b(?:localhost|127\.0\.0\.1|0\.0\.0\.0)|\[::1?\]):([1-9]\d{0,4})\b|\blistening (?:on |at )?port\s+([1-9]\d{0,4})\b/i.exec(text);
-   if(port&&Number(port[1]||port[2])<=65535)hints.port=Number(port[1]||port[2]);
+   const port=/(?:\b(?:localhost|127\.0\.0\.1|0\.0\.0\.0)|\[::1?\])(?::|\s+port\s+)([1-9]\d{0,4})\b|\blistening (?:on |at )?port\s+([1-9]\d{0,4})\b/i.exec(text);
+   if(port&&Number(port[1]||port[2])<=65535){
+     hints.port=Number(port[1]||port[2]);
+     if(/https:\/\/$/i.test(text.slice(0,port.index)))hints.https=true;
+     else delete hints.https
+   }
    const pct=/(?:^|[\s([=:|])(\d{1,3}(?:[.,]\d+)?)\s*%/.exec(text);
    const ratio=/\b(?:transforming|compiling|building|testing|progress)\s+(\d{1,8})\s*\/\s*(\d{1,8})\b/i.exec(text);
    const n=pct?Number(pct[1].replace(',','.')):ratio?100*Number(ratio[1])/Number(ratio[2]):NaN;
@@ -53,20 +57,51 @@ function bindPeekDrag(handle,group,open){
  },true)
 }
 
-function commandPeeks(v,layer,request,pending){
+// Snapshot only the front pane when the app loses focus. A command in a
+// different tab, or one started later by a script, must not surface itself.
+function peekBackground(away){
+ if(!away){
+   for(const v of terminals.values())v.blocks.peeks.foreground()
+ }else if(model.prefs.peekOnBackground&&$('#shade').hidden){
+   activeView()?.blocks.peeks.background()
+ }
+}
+
+function commandPeeks(v,layer,request,pending,command){
  const {term}=v,opened=new Map();
  let next=0,timer=null,liveButton=null,guide=null;
+ let away=null,temporary=null;
  const available=g=>g&&!g.alternate&&term.buffer.active.type==='normal'&&!v.exited;
+ function canOffer(){
+   const g=pending();
+   return !!available(g)&&!opened.has(g)&&!g.peekDismissed
+ }
+ function background(){
+   if(canOffer()){away=pending();indicate()}
+ }
+ function indicate(){
+   if(away&&away===pending()&&v.indicating&&activeView()===v&&canOffer()){
+     temporary=away;
+     open(away)
+   }
+ }
+ function foreground(){
+   away=null;
+   if(temporary)forget(temporary)
+ }
  function send(g,kind,props={}){
    post('peek',{id:v.n.id,key:opened.get(g),kind,...props})
  }
  function forget(g,notify=true){
+   if(g===away)away=null;
+   if(g===temporary)temporary=null;
    if(!opened.has(g))return;
    if(notify)send(g,'close');
-   opened.delete(g);request();
-   if(activeView()===v&&v.lastResult&&!v.running)showElapsed(v)
+   opened.delete(g);delete g.peekCommand;request();
+   if(activeView()===v)showElapsed(v)
  }
  function clear(){
+   away=temporary=null;
    clearTimeout(timer);timer=null;
    for(const g of opened.keys())forget(g)
  }
@@ -78,7 +113,11 @@ function commandPeeks(v,layer,request,pending){
  }
  function open(g,drag=false){
    if(!available(g))return;
-   if(opened.has(g)){if(!drag)forget(g);else send(g,'drag');return}
+   if(opened.has(g)){
+     if(drag)send(g,'drag');
+     else{g.peekDismissed=true;forget(g)}
+     return
+   }
    const live=g===pending();
    if(!live&&(!g.end||g.end.isDisposed))return;
    let text='';
@@ -90,12 +129,14 @@ function commandPeeks(v,layer,request,pending){
      }
    }else if(live)text=v.running?.cmd||'';
    text=Array.from(text.trim()).slice(0,320).join('')||tr('Команда');
+   if(live&&v.running.cmd)g.peekCommand=v.running.cmd;
    opened.set(g,uid());
    update(g,'open',{text,drag,ms:live?Math.max(0,performance.now()-v.running.time):g.ms,...(live?{}:{code:g.code})});
    if(activeView()===v)showElapsed(v);
    request()
  }
  function finish(g,code,ms){
+   if(g===away)away=null;
    clearTimeout(timer);timer=null;
    if(opened.has(g)){
      if(!g.end||g.end.isDisposed){forget(g);return}
@@ -117,6 +158,7 @@ function commandPeeks(v,layer,request,pending){
  });
  function returned(key,focus){
    for(const [g,k] of opened)if(k===key){
+     g.peekDismissed=true;
      forget(g,false);
      if(!focus)return;
      if(!$('#shade').hidden)dismiss();
@@ -126,6 +168,31 @@ function commandPeeks(v,layer,request,pending){
      else v.blocks.jump(g);
      refocus();return
    }
+ }
+ async function action(key,kind,live){
+   const g=Array.from(opened.keys()).find(g=>opened.get(g)===key);
+   if(!g||v.exited||live!==(g===pending())||!['stop','restart'].includes(kind))return;
+   if(!$('#shade').hidden){notice(tr('Сначала закрой диалоговое окно.'));return}
+   // Never execute the clipped panel title. Preview the original command and
+   // folder via the same launch flow as the project process manager.
+   const cmd=g.peekCommand||(live?v.running.cmd:command(g));
+   let job;
+   if(live){
+     const result=await nativeQuery('jobs',{panes:[v.n.id]});
+     if(v.exited||g!==pending()){notice(tr('Задача уже завершилась или изменилась.'));return}
+     const current=result.items?.find(j=>j.pane===v.n.id&&j.foreground);
+     if(!current){notice(result.error||tr('Нет отдельного процесса для этой команды. Вернись в терминал и нажми ⌃C.'));return}
+     job={...current,requireForeground:true}
+   }
+   if(kind==='stop'){
+     if(!job)return;
+     const result=await nativeQuery('jobs',{...job,stop:true});
+     if(result.error)notice(result.error);
+     if(result.sent)notice(tr('Запрос на остановку отправлен'));
+     return
+   }
+   if(!$('#shade').hidden||!focusById(v.n.id))return;
+   restartPanel({job,cwd:g.cwd,cmd:validStep({cmd,cwd:g.cwd,place:'tab'})?cmd:''},true)
  }
  function label(b,g){
    const active=opened.has(g);
@@ -175,6 +242,7 @@ function commandPeeks(v,layer,request,pending){
  }
  function elapsed(value){if(liveButton&&!liveButton.hidden)liveButton.dataset.elapsed=value}
  function reset(){clear();liveButton=guide=null}
- return {paint,open,control,label,returned,finish,available,forget,reset,clear,elapsed,bind,has:g=>opened.has(g)}
+ return {paint,open,control,label,returned,finish,available,forget,reset,clear,elapsed,bind,has:g=>opened.has(g),
+   action,canOffer,background,foreground,indicate}
 }
 if(typeof module!=='undefined')module.exports={peekLine,peekTail,peekHints,bindPeekDrag};

@@ -63,6 +63,7 @@ func verify() throws {
   var request = try JSONSerialization.jsonObject(with:JSONSerialization.data(withJSONObject:row)) as! Obj
   request["stop"] = true
   request["restart"] = true
+  request["requireForeground"] = true
   precondition(app.request(request)["cancelled"] as? Bool == true)
   app.approve = true
   var stale = request

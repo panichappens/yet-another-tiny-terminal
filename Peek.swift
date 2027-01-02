@@ -7,12 +7,19 @@ final class PeekWindows {
   private var stack = [PeekPanel]()
   private var dragging: PeekPanel?
   private var ticker: Timer?
+  private var away = false
   private var dark = false
   private var opacity: CGFloat = 0.8
   private let gap: CGFloat = 12
   private let width: CGFloat = 362
 
   init(_ owner: App) { self.owner = owner }
+
+  func background(_ value: Bool) {
+    guard away != value else { return }
+    away = value
+    owner?.send("peekBackground", ["away":value])
+  }
 
   func style(dark: Bool, density: Int) {
     self.dark = dark
@@ -59,8 +66,31 @@ final class PeekWindows {
     p.close()
     arrange()
     updateTimer()
-    if focus && !qa { owner?.reveal() }
     if notify { owner?.send("peekClosed", ["id": p.source, "key": p.key, "focus": focus]) }
+    if focus && !qa { owner?.reveal() }
+  }
+
+  func perform(_ action: String, on p: PeekPanel) {
+    guard stack.contains(p), let owner, owner.active[p.source] != nil else { return }
+    if action == "browser", let port = p.port {
+      // Only a live listener belonging to this pane can be opened. Neither
+      // the hostname nor a path from terminal output is passed to the OS.
+      owner.peekListener(p.source, port:port) { [weak self,weak p] found in
+        guard let self, let p, self.stack.contains(p), p.port == port else { return }
+        if found, let url = p.localURL {
+          #if YATT_QA
+          if qa { self.lastURL = url.absoluteString; return }
+          #endif
+          if NSWorkspace.shared.open(url) { return }
+        }
+        if !qa { self.owner?.reveal() }
+        self.owner?.send("notice",["text":tr("Локальный сервер недоступен.")])
+      }
+      return
+    }
+    guard action == "restart" || (action == "stop" && p.code == nil) else { return }
+    owner.send("peekAction", ["id":p.source,"key":p.key,"action":action,"live":p.code == nil])
+    if !qa { owner.reveal() }
   }
 
   func remove(source: String? = nil) {
@@ -75,7 +105,7 @@ final class PeekWindows {
       let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
         guard let self else { return }
         for p in self.stack where p.code == nil && p.port == nil {
-          p.face.setNeedsDisplay(NSRect(x:p.face.bounds.width-129,y:16,width:58,height:20))
+          p.face.setNeedsDisplay(p.face.timeRect)
         }
       }
       timer.tolerance = 0.1
@@ -170,7 +200,9 @@ final class PeekWindows {
   }
 
   #if YATT_QA
+  private var lastURL = ""
   func inspect(_ input: Obj) -> Obj {
+    if let value = input["away"] as? Bool { background(value) }
     let index = input["index"] as? Int ?? 0
     if stack.indices.contains(index) {
       let p = stack[index]
@@ -178,6 +210,12 @@ final class PeekWindows {
       case "fold": p.toggle()
       case "return": close(p, focus:true)
       case "close": close(p)
+      case "stop","restart","browser":
+        let menu = p.face.actionMenu()
+        if let action = input["action"] as? String,
+           let i = menu.items.firstIndex(where:{ $0.representedObject as? String == action }) {
+          menu.performActionForItem(at:i)
+        }
       case "move":
         let rect = screen()
         move(p, mouse:NSPoint(x:rect.minX+4,y:rect.maxY-8),offset:.zero)
@@ -199,9 +237,9 @@ final class PeekWindows {
       ["source":p.source,"command":p.command,"lines":p.lines,"fold":p.compact,"code":p.code ?? -1,
        "percent":p.percent ?? -1,"port":p.port ?? -1,"x":p.frame.minX,"y":p.frame.minY,
        "height":p.frame.height,"manual":p.manual,"floating":p.level == .floating && !p.hidesOnDeactivate,
-       "dark":p.face.dark,"label":p.face.toolTip ?? ""]
+       "dark":p.face.dark,"label":p.face.toolTip ?? "","actions":p.face.actionMenu().items.compactMap { $0.representedObject as? String }]
     }
-    return ["panels":panels,"timer":ticker != nil]
+    return ["panels":panels,"timer":ticker != nil,"url":lastURL]
   }
   #endif
 }
@@ -222,6 +260,11 @@ final class PeekPanel: NSPanel {
   private(set) var lines = [String]()
   private(set) var percent: Int?
   private(set) var port: Int?
+  private var https = false
+  var localURL: URL? {
+    guard let port else { return nil }
+    return URL(string:(https ? "https" : "http")+"://localhost:"+String(port))
+  }
   var cardHeight: CGFloat { compact ? 50 : 139 }
 
   init(_ id: String, _ key: String, _ text: String, _ manager: PeekWindows) {
@@ -289,6 +332,7 @@ final class PeekPanel: NSPanel {
     } else {
       if let value = input["port"] as? Int, (1...65535).contains(value) {
         if port == nil && !userFolded { compact = true }
+        if port != value || input["https"] != nil { https = input["https"] as? Bool == true }
         port = value
       }
       if let value = input["percent"] as? Int, (0...100).contains(value) { percent = value }
@@ -318,7 +362,8 @@ final class PeekPanel: NSPanel {
 
 final class PeekFace: NSView {
   private weak var panel: PeekPanel?
-  private let fold = NSButton(), dismiss = NSButton()
+  private let fold = NSButton(), dismiss = NSButton(), more = NSButton()
+  var timeRect: NSRect { NSRect(x:bounds.width-157,y:17,width:56,height:18) }
   private var down: NSPoint?
   private var offset = NSPoint.zero
   private var moved = false
@@ -329,13 +374,14 @@ final class PeekFace: NSView {
 
   func connect(_ panel: PeekPanel) {
     self.panel = panel
-    for (index,b) in [dismiss,fold].enumerated() {
+    let actions = [#selector(closePeek),#selector(foldPeek),#selector(showActions)]
+    for (index,b) in [dismiss,fold,more].enumerated() {
       b.frame = NSRect(x: bounds.width-38-CGFloat(index)*29, y: 10, width: 29, height: 29)
       b.autoresizingMask = [.minXMargin,.maxYMargin]
       b.isBordered = false
       b.imagePosition = .imageOnly
       b.target = self
-      b.action = index == 0 ? #selector(closePeek) : #selector(foldPeek)
+      b.action = actions[index]
       addSubview(b)
     }
     setAccessibilityElement(true)
@@ -345,6 +391,33 @@ final class PeekFace: NSView {
   @objc private func foldPeek() { panel?.toggle() }
   @objc private func closePeek() {
     if let p = panel { p.manager?.close(p) }
+  }
+  func actionMenu() -> NSMenu {
+    let menu = NSMenu()
+    guard let p = panel else { return menu }
+    func item(_ key: String, _ label: String, _ symbol: String) {
+      let action = menu.addItem(withTitle:label,action:#selector(chosen(_:)),keyEquivalent:"")
+      action.target = self
+      action.image = NSImage(systemSymbolName:symbol,accessibilityDescription:nil)
+      action.representedObject = key
+      action.tag = p.code == nil ? 1 : 0
+    }
+    if let url = p.localURL {
+      item("browser",tr("Открыть в браузере")+" · "+url.absoluteString,"safari")
+      menu.addItem(.separator())
+    }
+    item("restart",tr("Перезапустить")+"…","arrow.clockwise")
+    if p.code == nil { item("stop",tr("Остановить…"),"stop") }
+    return menu
+  }
+  @objc private func showActions() {
+    actionMenu().popUp(positioning:nil,at:NSPoint(x:0,y:more.bounds.height+2),in:more)
+  }
+  @objc private func chosen(_ item: NSMenuItem) {
+    guard let p = panel, let action = item.representedObject as? String,
+          (item.tag == 1) == (p.code == nil) else { return }
+    if action == "browser", let url = p.localURL, !item.title.hasSuffix(url.absoluteString) { return }
+    p.manager?.perform(action,on:p)
   }
   override func mouseDown(with event: NSEvent) {
     guard let p = panel else { return }
@@ -374,10 +447,14 @@ final class PeekFace: NSView {
       dismiss.toolTip = tr("Закрыть Peek")
       dismiss.setAccessibilityLabel(dismiss.toolTip)
       dismiss.image = NSImage(systemSymbolName:"xmark",accessibilityDescription:dismiss.toolTip)
+      more.toolTip = tr("Действия")
+      more.setAccessibilityLabel(more.toolTip)
+      more.image = NSImage(systemSymbolName:"ellipsis",accessibilityDescription:more.toolTip)
       toolTip = tr("Вернуться к команде")
     }
     fold.contentTintColor = .labelColor
     dismiss.contentTintColor = .labelColor
+    more.contentTintColor = .labelColor
     setAccessibilityLabel("Peek · "+p.command)
     setAccessibilityValue(p.lines.joined(separator:"\n"))
     needsDisplay = true
@@ -419,9 +496,9 @@ final class PeekFace: NSView {
         path.fill()
       }
     }
-    write(p.command,NSRect(x:41,y:16,width:w-174,height:19),
+    write(p.command,NSRect(x:41,y:16,width:timeRect.minX-46,height:19),
           font:.monospacedSystemFont(ofSize:13.5,weight:.semibold),ink:fg,middle:true)
-    write(p.timing,NSRect(x:w-128,y:17,width:56,height:18),font:small,ink:muted,right:true)
+    write(p.timing,timeRect,font:small,ink:muted,right:true)
     if p.compact {
       if let percent = p.percent {
         signal.setFill()

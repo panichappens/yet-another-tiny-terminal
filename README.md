@@ -83,6 +83,13 @@ Drag the prompt arrow or **Peek** outside the terminal to keep the last few line
 - Peek uses progress and local server addresses printed by the command. A recognized server can stay in a compact window with its port.
 - Click the command in Peek to return to its pane. Closing Peek leaves the process running. Clearing the terminal or closing the source pane removes its windows.
 
+Two independent options under **Settings → Behavior** are on by default.
+
+- **Auto Peek** offers to open the command from the elapsed time button in the status bar after 10 seconds.
+- **Peek on Background** shows the active pane’s running command when you switch apps or minimize yatt. The temporary window disappears when you return. Windows opened by hand stay visible. Closing a window with the × button dismisses automatic offers for that command.
+
+Use **…** to stop a process after confirmation or review the command and folder before restarting in a new tab. Running commands need a separate foreground process for these actions. Use ⌃C in the terminal for shell builtins. For local servers, **Open in browser** checks that the port belongs to a process in the same pane.
+
 Peek mirrors the existing terminal buffer. Output in these windows is visible over other apps, including during screen sharing. Full-screen terminal programs are excluded.
 
 ### Workspaces and panes

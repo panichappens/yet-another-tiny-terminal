@@ -311,6 +311,7 @@
  async function verifyPeek(v,simple){
    hideWelcome();
    const inspect=(action='',index=0,shot)=>nativeQuery('qaPeek',{action,index,...(shot?{shot}:{})});
+   const away=value=>nativeQuery('qaPeek',{away:value});
    const live=()=>v.node.querySelector('.peek-live:not([hidden])');
    async function state(condition,label){
      let result;
@@ -322,10 +323,32 @@
    }
    const pid=v.pid;
    await changeSystem('dark');
+   const field=name=>$('[data-setting="'+name+'"]');
+   preferences('peekOnBackground');
+   check(field('peekOnBackground')===document.activeElement&&field('peekOnBackground').checked
+     &&field('autoPeek').checked&&!$('.behavior').hidden,'Peek defaults and palette destination');
+   await capture('peek-preferences');
+   field('peekOnBackground').click();field('autoPeek').click();dismiss();
    input(v,'npm run build');
    await until(()=>live()&&output(v).includes('428 / 630'),'Peek entry point');
+   const start=v.running.time;
+   v.running.time-=10100;showElapsed(v);
+   check(!$('#elapsed').classList.contains('peek-offer'),'disabled offer');
+   await away(true);await away(false);
+   check(!(await inspect()).panels.length,'disabled background');
+   preferences('autoPeek');field('autoPeek').click();field('peekOnBackground').click();dismiss();
+   await until(()=>$('#elapsed').classList.contains('peek-offer'),'offer after 10 seconds');
+   await capture('peek-offer');
+   v.running.time=start;showElapsed(v);
+   check(!$('#elapsed').classList.contains('peek-offer'),'no early offer');
+   await away(true);
+   await state(([p])=>p?.percent===68,'temporary window');
+   await away(false);
+   await state(list=>!list.length,'temporary dismissed on return');
    live().click();
-   await state(([p],tick)=>tick&&p?.floating&&p.command==='npm run build'&&p.percent===68&&!p.fold,'live progress');
+   await away(true);await away(false);
+   await state(([p,...rest],tick)=>tick&&p?.floating&&p.command==='npm run build'&&p.percent===68
+     &&!p.fold&&!rest.length&&p.actions.join()==='restart,stop','manual survives round trip');
    await capture('peek-terminal');await inspect('',0,'build');
    await inspect('fold');
    const other=activeTab();addTab(home);
@@ -334,6 +357,10 @@
    await until(()=>server.indicating&&output(server).includes('5173'),'server output');
    $('#elapsed').click();
    const pair=await state(([,p])=>p?.port===5173&&p.fold,'server capsule');
+   check(pair[1].actions.join()==='browser,restart,stop','server menu');
+   await inspect('browser',1);
+   await until(()=>$('#toast').textContent===tr('Локальный сервер недоступен.'),'printed port alone rejected');
+   check(!(await inspect()).url,'no URL without owned socket');
    check(pair[0].y>=pair[1].y+pair[1].height+10,'Peek stack gap');
    await inspect('',1,'server');
    input(v,'next');
@@ -360,6 +387,11 @@
    input(v,'done');
    await state(([p],tick)=>p?.code===0&&p.fold&&!tick,'success collapses');
    await inspect('',0,'success');
+   check((await inspect()).panels[0].actions.join()==='restart','finished menu');
+   await inspect('restart');
+   await until(()=>$('.step-line')?.value==='npm run build','restart preview');
+   check(space().tabs.length===2,'preview does not run');
+   dismiss();
    await until(()=>simple(v),'back to prompt');
    input(v,'print AFTER_PEEK');await until(()=>simple(v)&&output(v).includes('AFTER_PEEK'),'next command');
    const done=(await inspect('fold')).panels[0];
@@ -377,8 +409,42 @@
    await state(([p],tick)=>p?.code===0&&p.lines.includes('DONE_STEP')&&!tick,'evicted command finished');
    await inspect('return');await until(()=>simple(v),'back after eviction');
    action('clear');
+   input(v,'python3 -u serve.py');
+   await until(()=>live()&&output(v).includes('Serving HTTP'),'local listener');
+   await away(true);
+   const [listener]=await state(([p])=>p?.port&&p.fold,'temporary server');
+   await inspect('browser');
+   let url;
+   for(let i=0;i<60&&!url;i++){await wait(60);url=(await inspect()).url}
+   check(url==='http://localhost:'+listener.port,'browser restricted to verified localhost');
+   await inspect('restart');
+   await until(()=>$('.step-line')?.value==='python3 -u serve.py','live restart preview');
+   dismiss();await inspect('stop');await wait(200);
+   check(v.running&&v.pid===pid,'QA cancels stop');
+   await inspect('close');
+   await state(list=>!list.length,'dismiss temporary server');
+   await away(false);await away(true);await wait(150);
+   check(!(await inspect()).panels.length,'dismissed command stays closed');
+   await away(false);
+   input(v,'');await until(()=>simple(v),'server finished');
+   input(v,'sleep 1');
+   await until(()=>live()&&v.indicating,'short command started');
+   await away(true);
+   await state(([p])=>p?.code===0&&p.fold,'finish while away');
+   await away(false);
+   await state(list=>!list.length,'remove completed automatic on return');
+   qa('PASS Auto Peek, background transitions, manual override, action menus, localhost and restart preview');
+   action('clear');
    input(v,'print DONE');await until(()=>simple(v)&&v.blocks.canPeek,'fresh block');
    v.blocks.peek();await state(list=>list.length===1,'new Peek');
+   await inspect('restart');
+   await until(()=>$('.step-line')?.value==='print DONE','historical command restart');
+   const original=output(v).trimEnd();
+   $('.restart-job').click();
+   await until(()=>activeView()!==v&&simple(activeView())&&output(activeView()).includes('DONE'),'Peek relaunch in new tab');
+   check(v.pid===pid&&output(v).trimEnd()===original,'Peek restart preserves shell and output');
+   action('closeTab');await until(()=>space().tabs.length===2,'close restarted command');
+   activate(space(),other);
    action('closeTab');await state(list=>!list.length,'pane disposal');
    qa('PASS native Peek streaming, stack, independent move, port, fold, error, success, focus and cleanup',{exit:0})
  }

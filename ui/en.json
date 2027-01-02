@@ -1,5 +1,11 @@
 {
   "Открыть в Peek": "Open in Peek",
+  "Предлагать Peek": "Auto Peek",
+  "Через 10 секунд показывать кнопку «Открыть в Peek» в строке состояния.": "Show an “Open in Peek” button in the status bar after 10 seconds.",
+  "Peek в фоне": "Peek on Background",
+  "При переходе в другое приложение показывать вывод активной команды поверх окон. При возврате в yatt скрывать его.": "Show the active command above other windows when you switch apps. Hide it when you return to yatt.",
+  "Нет отдельного процесса для этой команды. Вернись в терминал и нажми ⌃C.": "This command has no separate foreground process. Return to the terminal and press ⌃C.",
+  "Локальный сервер недоступен.": "The local server is unavailable.",
   "Закрыть Peek": "Close Peek",
   "Развернуть Peek": "Expand Peek",
   "Свернуть Peek": "Collapse Peek",

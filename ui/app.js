@@ -63,7 +63,7 @@ $$('[data-icon]').forEach(n=>n.prepend(icon(n.dataset.icon)));
 const projectColors=['Мята','Небо','Сирень','Персик','Коралл','Лайм','Роза'];
 const spaceIcons=['folder','terminal','code','server','cloud','box','bolt','star'];
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
-const prefsDefault={font:'Menlo',size:14,cursor:'bar',blink:true,opacity:77,mode:'system',blockStyle:'line',autoLens:true,shellTheme:false,fetchMode:'off',shortcut:true,floatShortcut:false,notify:false,autoUpdates:true,scrollback:10000};
+const prefsDefault={font:'Menlo',size:14,cursor:'bar',blink:true,opacity:77,mode:'system',blockStyle:'line',autoLens:true,autoPeek:true,peekOnBackground:true,shellTheme:false,fetchMode:'off',shortcut:true,floatShortcut:false,notify:false,autoUpdates:true,scrollback:10000};
 const freshTabs=new WeakSet();
 const terminals=new Map(),surfaces=new Map(),selected=new Set(),pendingClose=new Map();
 const closedTabs=[],cloneSources=new Map(),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -991,6 +991,8 @@ window.tiny=(op,d={})=>{
  case 'action':action(d.name);break;
  case 'focus':refocus();if(!gitDialog&&activeView())scheduleGit(activeView());break;
  case 'peekClosed':v?.blocks.peeks.returned(d.key,d.focus);break;
+ case 'peekBackground':peekBackground(d.away);break;
+ case 'peekAction':v?.blocks.peeks.action(d.key,d.action,d.live);break;
  case 'data':incoming(v,d);break;
  case 'info':if(v){
     const changed=v.n.cwd!==d.cwd;

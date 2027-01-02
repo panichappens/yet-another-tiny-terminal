@@ -11,6 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 - Drag a command out of yatt to follow its output above other apps. Peek windows stack, collapse on success and expand on failure. Click a command to return to its pane.
 - Перетащи команду за пределы yatt и следи за выводом поверх других приложений. Окна Peek собираются в стопку, сворачиваются после успешного завершения и раскрываются при ошибке. Нажми на команду, чтобы вернуться в её панель.
 
+- Peek offers a shortcut after 10 seconds and follows the active command when you switch apps. Control each option in Settings → Behavior. Use the window menu to stop a process, restart a command or open a local server.
+- Через 10 секунд yatt предложит открыть команду в Peek. При смене приложения Peek покажет активную команду. Обе функции можно отключить в разделе «Поведение». В меню окна можно остановить процесс, перезапустить команду или открыть локальный сервер.
+
 ### Lens
 
 - Inspect recognized command output inline or in an expanded view. Search, sort, copy a value and jump to its source line. Turn off automatic opening in Settings → Behavior.

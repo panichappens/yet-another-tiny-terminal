@@ -1,6 +1,8 @@
 'use strict';
 const settingsCatalog={
  autoLens:['Открывать в Lens','lens auto output automatic поведение вывод'],
+ autoPeek:['Предлагать Peek','auto peek suggest 10 seconds подсказка длинные команды'],
+ peekOnBackground:['Peek в фоне','peek on background switch apps фон переключение'],
  cli:['Команда yatt','cli install setup path finder установить настроить'],
  language:['Язык','language English русский английский интерфейс interface'],
  floatShortcut:['Плавающее окно по ⌥ Пробел','float окно spotlight'],

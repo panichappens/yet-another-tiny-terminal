@@ -156,7 +156,7 @@ function planEditor(original){
  draw();name.focus()
 }
 
-function restartPanel(row){
+function restartPanel(row,fromPeek=false){
  const form=taskSheet(tr('Перезапустить задачу?'),'restore');
  const step={cmd:row.cmd||'',cwd:row.cwd,place:'tab'};
  const preview=planPreview([step]);
@@ -170,7 +170,7 @@ function restartPanel(row){
  };
  input.oninput();
  const foot=el('div','inline-actions');
- foot.append(button(tr('Назад'),jobsPanel,'back'),el('div','spacer'),run);
+ foot.append(fromPeek?button(tr('Отмена'),dismiss):button(tr('Назад'),jobsPanel,'back'),el('div','spacer'),run);
  form.append(preview,input,el('small','help',tr('Проверь команду и папку. Для запуска откроется новая вкладка, прежний вывод останется на месте.')),foot);
  input.focus()
 }
