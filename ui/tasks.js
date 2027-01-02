@@ -36,7 +36,7 @@ function planPreview(steps){
  }
  return list
 }
-async function runSteps(steps,button,job){
+async function runSteps(steps,button,stopRunning){
  if(button.disabled||!button.isConnected)return;
  const owner=space();
  button.disabled=true;
@@ -44,8 +44,8 @@ async function runSteps(steps,button,job){
  const result=await nativeQuery('launchPlan',{steps:steps.map(({cwd,cmd})=>({cwd,cmd}))});
  if(!button.isConnected||owner!==space())return;
  if(result.error||result.items?.length!==steps.length)return failed(result.error||tr('Проверь команды и папки сценария.'));
- if(job){
-   const stop=await nativeQuery('jobs',{...job,stop:true,restart:true});
+ if(stopRunning){
+   const stop=await stopRunning();
    if(!button.isConnected||owner!==space())return;
    if(!stop.sent)return failed(stop.error)
  }
@@ -156,23 +156,56 @@ function planEditor(original){
  draw();name.focus()
 }
 
-function restartPanel(row){
- const form=taskSheet(tr('Перезапустить задачу?'),'restore');
+function commandSheet(title,mark,help,cwd,content,newTab=false){
+ hideWelcome();endSearch(false);
+ const form=modal(title,mark);
+ form.className='tasks command-sheet';
+ const detail=el('small','command-detail',help);
+ const card=el('div','command-card'),line=el('div','command-input');
+ line.append(el('span','sample-prompt'),content);
+ const meta=el('div','command-meta');
+ const path=el('span','command-folder',cwd===home?tr('Домашняя папка'):short(cwd));
+ path.title=cwd;
+ meta.append(icon('folder'),path);
+ if(newTab)meta.append(icon('plus'),el('span','',tr('Новая вкладка')));
+ card.append(line,meta);
+ form.append(detail,card);
+ return form
+}
+function restartPanel(row,fromPeek=false){
  const step={cmd:row.cmd||'',cwd:row.cwd,place:'tab'};
- const preview=planPreview([step]);
- const input=textInput(step.cmd,tr('Введи команду запуска'));
- input.className='step-line';input.maxLength=4096;
+ const input=el('textarea','step-line');
+ input.rows=1;input.spellcheck=false;input.autocapitalize='off';input.setAttribute('autocorrect','off');
+ input.placeholder=tr('Введи команду запуска');
+ input.value=step.cmd;
  input.setAttribute('aria-label',tr('Команда запуска'));
- const run=button(tr('Перезапустить'),()=>runSteps([{...step}],run,row.job),'play','primary restart-job');
+ const help=row.interrupt?tr('yatt отправит ⌃C и дождётся завершения команды.'):
+   row.job?tr('Перед запуском yatt запросит подтверждение остановки процесса.'):
+   tr('Вывод предыдущего запуска останется в исходной вкладке.');
+ const form=commandSheet(tr('Перезапустить команду?'),'restart',help,step.cwd,input,true);
+ if(!fromPeek)form.querySelector('h2').append(iconAction(tr('Закрыть'),'x',dismiss));
+ const stopRunning=row.interrupt||(row.job&&(()=>nativeQuery('jobs',{...row.job,stop:true,restart:true})));
+ const run=button(tr('Перезапустить'),async()=>{
+   input.readOnly=true;
+   try{await runSteps([{...step}],run,stopRunning)}finally{input.readOnly=false}
+ },'','primary restart-job');
+ const error=el('small','command-error danger');
+ error.setAttribute('role','alert');
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.preventDefault()};
  input.oninput=()=>{
-   step.cmd=input.value;run.disabled=!validStep(step);
-   preview.querySelector('code').textContent=step.cmd
+   step.cmd=input.value;
+   run.disabled=!validStep(step);
+   error.hidden=!run.disabled||!step.cmd.trim();
+   error.textContent=error.hidden?'':tr('Проверь папку и введи одну строку до 4096 байт без управляющих символов.');
+   input.setAttribute('aria-invalid',String(!error.hidden));
+   input.style.height='auto';
+   input.style.height=input.scrollHeight+'px'
  };
- input.oninput();
  const foot=el('div','inline-actions');
- foot.append(button(tr('Назад'),jobsPanel,'back'),el('div','spacer'),run);
- form.append(preview,input,el('small','help',tr('Проверь команду и папку. Для запуска откроется новая вкладка, прежний вывод останется на месте.')),foot);
- input.focus()
+ foot.append(fromPeek?button(tr('Отмена'),dismiss):button(tr('Назад'),jobsPanel,'back'),run);
+ form.append(error,foot);
+ input.oninput();
+ input.focus();input.setSelectionRange(0,0)
 }
 function jobsPanel(){
  const owner=space(),form=taskSheet(tr('Процессы проекта'),'pulse');

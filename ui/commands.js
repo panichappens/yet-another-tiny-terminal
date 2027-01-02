@@ -1,5 +1,8 @@
 'use strict';
 const settingsCatalog={
+ autoLens:['Открывать в Lens','lens auto output automatic поведение вывод'],
+ autoPeek:['Предлагать Peek','auto peek suggest 10 seconds подсказка длинные команды'],
+ peekOnBackground:['Peek в фоне','peek on background switch apps фон переключение'],
  cli:['Команда yatt','cli install setup path finder установить настроить'],
  language:['Язык','language English русский английский интерфейс interface'],
  floatShortcut:['Плавающее окно по ⌥ Пробел','float окно spotlight'],
@@ -67,7 +70,9 @@ function paletteEntries(){
  command(model.rail?tr('Скрыть боковую панель'):tr('Показать боковую панель'),'sidebar','⌘B','sidebar','sidebar');
  command(zen?tr('Выйти из режима дзен'):tr('Включить режим дзен'),'zen','⌘⇧↩','zen','zen');
  command(tr('Показать приветствие'),'terminal','','welcome','тихий старт первый запуск welcome');
+ if(v?.blocks.canPeek)command(v.blocks.hasPeek?tr('Закрыть Peek'):tr('Открыть в Peek'),'external','',()=>v.blocks.peek(),'peek detach floating блок окно');
  if(v?.blocks.available){
+   if(v.blocks.hasLens)command(tr('Открыть вывод в Lens'),'lens','',()=>v.blocks.openLens(),'lens json docker output');
    command(tr('Предыдущая команда'),'up','⌘↑','blockPrev','previous command');
    command(tr('Следующая команда'),'down','⌘↓','blockNext','next command');
    command(tr('Свернуть или раскрыть вывод'),'terminal','','blockToggle','блоки команд fold');

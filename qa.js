@@ -129,6 +129,7 @@
    $('.cursor-options input[value=block]').click();slider('size',24);
    check(sample.dataset.cursor==='block'&&v.term.options.cursorStyle==='block'&&sample.scrollWidth<=sample.clientWidth,'block and large type');
    const tabs=$$('.prefs-tabs button');
+   check(tabs.length===5&&$('.prefs-tabs').getAttribute('aria-orientation')==='vertical','settings sidebar');
    tabs[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
    check(!$('.behavior').hidden&&document.activeElement===tabs[1]&&undo.hidden,'keyboard page navigation');
    field('shortcut').click();field('notify').click();
@@ -141,13 +142,39 @@
    check(!model.prefs.shortcut&&model.prefs.notify,'visual undo leaves behavior alone');
    tabs[1].click();field('shortcut').click();field('notify').click();field('autoUpdates').click();
    check(JSON.stringify(initial)===JSON.stringify(model.prefs),'restore all values');
-   await wait(180);watcher.dispose();
+   await wait(180);
    check(terminals.size===count&&v.pid===pid&&sent===0,'preview spawned a session or sent input');
    check(output(v).trimEnd()===before,'preview output changed '+JSON.stringify([before,output(v).trimEnd()]).slice(-560));
    await capture('settings-behavior');
+   const shell=$('#dialog').getBoundingClientRect();
+   for(const [i,page] of [$('.controls'),$('.shell-prefs'),$('.lens-peek')].entries()){
+     document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));
+     const bounds=$('#dialog').getBoundingClientRect();
+     check(!page.hidden&&document.activeElement===tabs[i+2]&&bounds.x===shell.x&&bounds.y===shell.y,'stable sidebar navigation '+i);
+     check(page.scrollHeight<=page.clientHeight+1&&page.scrollWidth<=page.clientWidth+1,'settings fit '+page.className+' '+page.scrollHeight+'/'+page.clientHeight);
+     await capture(['settings-interface','settings-shell','settings-tools'][i])
+   }
+   const search=$('#prefs-query'),find=value=>{search.focus();search.value=value;search.dispatchEvent(new Event('input'))};
+   const press=key=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+   action('search');check(document.activeElement===search&&$('#searchbar').hidden,'Cmd-F in settings');
+   find('zzzzxyz');check($('.prefs-results .no-match'),'no setting found');
+   press('Escape');check(!$('.lens-peek').hidden&&!search.value&&!$('#shade').hidden,'Escape leaves search only');
+   find('шрифт');check($$('.pref-match').length===2,'font settings');
+   await capture('settings-search');
+   press('ArrowDown');check(document.activeElement===$('.pref-match'),'search by keyboard');
+   press('ArrowUp');press('Enter');
+   check(document.activeElement===field('font')&&!body.hidden&&!search.value,'open matching control');
+   find('branch');press('Enter');
+   check(document.activeElement.dataset.status==='branch'&&!$('.controls').hidden,'status item search');
+   find('peek');check($$('.pref-match').length===2,'only Peek controls');$('.pref-match').click();
+   check(document.activeElement===field('autoPeek'),'jump to Peek');
+   find('lens');press('Enter');check(document.activeElement===field('autoLens'),'jump to Lens');
+   watcher.dispose();
+   check(sent===0&&v.pid===pid&&JSON.stringify(initial)===JSON.stringify(model.prefs),'search preserves preferences and session');
    tabs[0].click();
    qa('Minimum window',{compactWindow:true});await until(()=>innerWidth<700,'compact window');
-   check(body.scrollHeight>body.clientHeight&&$('.prefs-foot').getBoundingClientRect().bottom<=innerHeight,'compact settings scroll');
+   check(body.scrollHeight>body.clientHeight&&$('.prefs-head .primary').getBoundingClientRect().bottom<=innerHeight,'compact settings scroll');
+   check($('.prefs-tabs').scrollWidth<=$('.prefs-tabs').clientWidth&&body.scrollWidth<=body.clientWidth,'compact settings width');
    field('blink').scrollIntoView({block:'nearest'});
    await capture('settings-compact');
    check(sample.getBoundingClientRect().top>0&&sample.getBoundingClientRect().bottom<body.getBoundingClientRect().top,'preview remains visible');
@@ -191,7 +218,7 @@
    check(document.activeElement.dataset.setting==='size','setting focus');dismiss();
    action('palette');press(searchFor('уведомления'),'Enter');
    check(document.activeElement.dataset.setting==='notify'&&!$('.behavior').hidden,'jump to behavior setting');
-   $('.prefs-foot .primary').click();check($('#shade').hidden,'Done closes preferences');
+   $('.prefs-head .primary').click();check($('#shade').hidden,'Done closes preferences');
    action('palette');press(searchFor('проект общие'),'Enter');check(space().id==='general','project jump');
    action('palette');press(searchFor('tab app'),'Enter');check(space()===backend&&activeView()===v,'tab jump by path');
    action('palette');press(searchFor('duplicate'),'Enter');
@@ -308,6 +335,346 @@
    preferences('blockStyle');selectStyle('line');dismiss();
    qa('PASS Line and Section, live preview, hover, undo, folding, copy, navigation, reuse, wrapped commands and clear')
  }
+ async function verifyMoreMenu(){
+   const box=$('#menu'),trigger=$('#more');
+   const key=key=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+   const fits=()=>{
+     const r=box.getBoundingClientRect();
+     check(r.top>=trigger.getBoundingClientRect().bottom&&r.bottom<=innerHeight&&r.right<=innerWidth&&r.left>=0,'menu inside window');
+     check(box.scrollHeight<=box.clientHeight&&$$('#menu button span').every(s=>s.scrollWidth<=s.clientWidth+1),'menu labels and height');
+     return r
+   };
+   trigger.click();
+   check($$('#menu button').length===8&&trigger.getAttribute('aria-expanded')==='true','compact menu');
+   await capture('peek-menu-dark');
+   const root=fits();
+   const groups=$$('#menu .menu-group');
+   check(groups.length===3,'menu groups');
+   for(const [i,entry] of groups.entries()){
+     entry.focus();key('ArrowRight');
+     const sub=fits();
+     check(sub.x===root.x&&sub.y===root.y&&sub.width===root.width&&$('#menu .menu-back'),'fixed menu anchor');
+     check($('#menu button:not(.menu-back)')===document.activeElement,'focus first command');
+     if(!i)await capture('peek-menu-projects');
+     key('ArrowDown');key('ArrowUp');key(i===1?'Escape':'ArrowLeft');
+     check(document.activeElement===entry,'return to group')
+   }
+   key('End');key('ArrowDown');check(document.activeElement===box.firstElementChild,'menu wrap');
+   key('Escape');
+   check(box.hidden&&trigger.getAttribute('aria-expanded')==='false'&&!box.hasAttribute('role'),'reset shared menu');
+   qa('Check compact menu',{compactWindow:true});await until(()=>innerWidth<700,'compact menu size');
+   await changeSystem('light');
+   for(const lang of ['en','ru']){
+     setLanguage(lang);trigger.click();fits();
+     if(lang==='ru')await capture('peek-menu-light');
+     for(const entry of $$('#menu .menu-group')){entry.click();fits();$('#menu .menu-back').click()}
+     trigger.click();check(box.hidden,'menu trigger toggles closed')
+   }
+   restartPanel({cwd:home+'/project'.repeat(30),cmd:'echo '+'abc'.repeat(250)},true);
+   check($('.command-input textarea').scrollHeight>$('.step-line').clientHeight&&$('#dialog').scrollHeight<=$('#dialog').clientHeight,'only long command scrolls');
+   check($('.command-card').scrollWidth<=$('.command-card').clientWidth,'long path fits card');
+   dismiss();
+   qa('Return to regular window',{compactWindow:false});await until(()=>innerWidth>700,'regular window');
+   qa('PASS grouped menu, stable anchor, labels, keyboard navigation and compact layout')
+ }
+ async function verifyPeek(v,simple){
+   hideWelcome();
+   const inspect=(action='',index=0,shot)=>nativeQuery('qaPeek',{action,index,...(shot?{shot}:{})});
+   const away=value=>nativeQuery('qaPeek',{away:value});
+   const live=()=>v.node.querySelector('.peek-live:not([hidden])');
+   async function state(condition,label){
+     let result;
+     for(let i=0;i<60;i++){
+       result=await inspect();if(condition(result.panels,result.timer))return result.panels;
+       await wait(50)
+     }
+     throw Error('Peek '+label+' '+JSON.stringify(result))
+   }
+   const pid=v.pid;
+   await changeSystem('dark');
+   const field=name=>$('[data-setting="'+name+'"]');
+   preferences('peekOnBackground');
+   check(field('peekOnBackground')===document.activeElement&&field('peekOnBackground').checked
+     &&field('autoPeek').checked&&!$('.lens-peek').hidden,'Peek defaults and palette destination');
+   await capture('peek-preferences');
+   field('peekOnBackground').click();field('autoPeek').click();dismiss();
+   input(v,'npm run build');
+   await until(()=>live()&&output(v).includes('428 / 630'),'Peek entry point');
+   const start=v.running.time;
+   v.running.time-=10100;showElapsed(v);
+   check(!$('#elapsed').classList.contains('peek-offer'),'disabled offer');
+   await away(true);await away(false);
+   check(!(await inspect()).panels.length,'disabled background');
+   preferences('autoPeek');field('autoPeek').click();field('peekOnBackground').click();dismiss();
+   await until(()=>$('#elapsed').classList.contains('peek-offer'),'offer after 10 seconds');
+   await capture('peek-offer');
+   v.running.time=start;showElapsed(v);
+   check(!$('#elapsed').classList.contains('peek-offer'),'no early offer');
+   await away(true);
+   await state(([p])=>p?.percent===68,'temporary window');
+   await away(false);
+   await state(list=>!list.length,'temporary dismissed on return');
+   live().click();
+   await away(true);await away(false);
+   await state(([p,...rest],tick)=>tick&&p?.floating&&p.command==='npm run build'&&p.percent===68
+     &&!p.fold&&!rest.length&&p.actions.join()==='restart,stop','manual survives round trip');
+   await capture('peek-terminal');await inspect('',0,'build');
+   await inspect('fold');
+   const other=activeTab();addTab(home);
+   const server=activeView();await until(()=>server.pid&&simple(server),'server tab');
+   input(server,'npm run dev');
+   await until(()=>server.indicating&&output(server).includes('5173'),'server output');
+   $('#elapsed').click();
+   const pair=await state(([,p])=>p?.port===5173&&p.fold,'server capsule');
+   check(pair[1].actions.join()==='browser,restart,stop','server menu');
+   await inspect('browser',1);
+   await until(()=>$('#toast').textContent===tr('Локальный сервер недоступен.'),'printed port alone rejected');
+   check(!(await inspect()).url,'no URL without owned socket');
+   check(pair[0].y>=pair[1].y+pair[1].height+10,'Peek stack gap');
+   await inspect('',1,'server');
+   input(v,'next');
+   await state(([p])=>p?.percent===91&&p.fold,'hidden tab still streams');
+   input(v,'fail');
+   await state(([p])=>p?.code===1&&!p.fold&&p.lines.at(-1).includes('Unexpected token'),'failure expands');
+   await inspect('',0,'error');
+   check(activeView()===server,'failure does not steal focus');
+   const moved=await inspect('move',1);
+   check(moved.panels[1].manual&&moved.panels[1].x!==moved.panels[0].x,'independent placement');
+   await inspect('return');
+   await until(()=>activeTab()===other&&activeView()===v&&v.node.querySelector('.command-block.selected'),'Peek returns to pane');
+   await inspect('close');
+   await state((list,tick)=>list.length===0&&!tick,'close and release');
+   check(server.running&&server.pid&&v.pid===pid,'closing Peek keeps shell and process');
+   input(server,'done');await until(()=>simple(server),'server survives');
+   await changeSystem('light');
+   input(v,'npm run build');await until(()=>live()&&v.indicating,'second run');
+   const open=paletteEntries().find(x=>x.name===tr('Открыть в Peek'));
+   check(!!open,'Peek in command palette');open.run();
+   await state(([p])=>p?.percent===68&&!p.dark,'light build');
+   await inspect('',0,'light');
+   input(v,'next');await state(([p])=>p?.percent===91,'second update');
+   input(v,'done');
+   await state(([p],tick)=>p?.code===0&&p.fold&&!tick,'success collapses');
+   await inspect('',0,'success');
+   check((await inspect()).panels[0].actions.join()==='restart','finished menu');
+   await inspect('restart');
+   await until(()=>$('.step-line')?.value==='npm run build','restart preview');
+   const editor=$('.step-line');
+   check(document.activeElement===editor&&!$('.plan-preview'),'single editable restart command');
+   action('selectAll');window.tiny('paste',{text:'pwd\nls'});
+   check($('.restart-job').disabled&&!$('.command-error').hidden,'prevent multiline restart');
+   action('selectAll');window.tiny('paste',{text:'print '+'a'.repeat(4096)});
+   check($('.restart-job').disabled&&editor.value.length===4102,'reject long commands without truncation');
+   action('selectAll');window.tiny('paste',{text:'npm run test'});
+   check(!$('.restart-job').disabled&&$('.command-error').hidden&&editor.value==='npm run test','edit in place');
+   check(space().tabs.length===2,'preview does not run');
+   dismiss();
+   await until(()=>simple(v),'back to prompt');
+   input(v,'print AFTER_PEEK');await until(()=>simple(v)&&output(v).includes('AFTER_PEEK'),'next command');
+   const done=(await inspect('fold')).panels[0];
+   check(!done.fold&&done.lines.at(-1)==='built in 18.2s','frozen output');
+   await until(()=>v.node.querySelectorAll('.cb-peek').length===3,'historical buttons');
+   v.node.querySelector('.cb-peek').click();
+   await state(list=>list.length===2&&list[1].code===1&&!list[1].fold,'two blocks from one pane');
+   check(!JSON.stringify(model).includes('built in 18.2s'),'no Peek output in layout');
+   action('clear');await state(list=>!list.length,'clear releases windows');
+   input(v,'peek_flood');await until(()=>live()&&v.indicating,'long build');
+   live().click();await state(([p])=>p?.lines.includes('start'),'start flood');
+   input(v,'go');
+   await state(([p])=>p?.lines.includes('FINAL_STEP'),'live output after scrollback eviction');
+   input(v,'stop');
+   await state(([p],tick)=>p?.code===0&&p.lines.includes('DONE_STEP')&&!tick,'evicted command finished');
+   await inspect('return');await until(()=>simple(v),'back after eviction');
+   action('clear');
+   input(v,'python3 -u serve.py');
+   await until(()=>live()&&output(v).includes('Serving HTTP'),'local listener');
+   await away(true);
+   const [listener]=await state(([p])=>p?.port&&p.fold,'temporary server');
+   await inspect('browser');
+   let url;
+   for(let i=0;i<60&&!url;i++){await wait(60);url=(await inspect()).url}
+   check(url==='http://localhost:'+listener.port,'browser restricted to verified localhost');
+   await inspect('restart');
+   await until(()=>$('.step-line')?.value==='python3 -u serve.py','live restart preview');
+   dismiss();await inspect('stop');
+   await until(()=>$('.peek-stop'),'stop confirmation');
+   dismiss();
+   check(v.running&&v.pid===pid,'QA cancels stop');
+   await inspect('close');
+   await state(list=>!list.length,'dismiss temporary server');
+   await away(false);await away(true);await wait(150);
+   check(!(await inspect()).panels.length,'dismissed command stays closed');
+   await away(false);
+   input(v,'');await until(()=>simple(v),'server finished');
+   input(v,'sleep 1');
+   await until(()=>live()&&v.indicating,'short command started');
+   await away(true);
+   await state(([p])=>p?.code===0&&p.fold,'finish while away');
+   await away(false);
+   await state(list=>!list.length,'remove completed automatic on return');
+   qa('PASS Auto Peek, background transitions, manual override, action menus, localhost and restart preview');
+   const loop='for p in {0..100..5}; do echo "Building $p%"; sleep 2; done';
+   await changeSystem('dark');
+   restartPanel({cmd:loop,cwd:home},true);
+   check($('.command-folder').title===home&&$('.step-line').scrollWidth<=$('.step-line').clientWidth,'retain folder and wrap long command');
+   await capture('peek-restart-dark');dismiss();
+   await verifyMoreMenu();
+   const foreground=async()=>(await nativeQuery('jobs',{panes:[v.n.id]})).items.find(j=>j.foreground);
+   for(const kind of ['stop','restart']){
+     action('clear');input(v,loop);
+     await until(()=>live()&&output(v).includes('Building 0%'),'loop started');
+     const first=await foreground();
+     check(first?.name==='sleep','initial sleep');
+     if(kind==='stop')live().click();else await away(true);
+     await state(([p])=>p?.command===loop,'whole loop in Peek');
+     await inspect(kind);
+     await until(()=>kind==='stop'?$('.peek-stop'):$('.step-line')?.value===loop,'loop confirmation');
+     if(kind==='restart')await away(false);
+     await capture('peek-'+kind);
+     await until(()=>output(v).includes('Building 5%'),'next loop iteration');
+     const next=await foreground();
+     check(next?.name==='sleep'&&first.pid!==next.pid,'sleep must change during confirmation');
+     $(kind==='stop'?'.peek-stop':'.restart-job').click();
+     await until(()=>simple(v)&&!v.running&&$('#shade').hidden,'whole loop interrupted '+kind);
+     check(pid===v.pid&&v.lastResult.code===130,'interrupt preserves original zsh '+kind);
+     if(kind==='stop'){
+       await state(([p])=>p?.stopped&&p.fold&&p.code===130,'neutral stop status');
+       check(!$('#elapsed').classList.contains('danger'),'manual stop is not a failure');
+       await inspect('',0,'stopped');
+       await inspect('close');
+     }else{
+       await until(()=>activeView()!==v&&activeView().running&&output(activeView()).includes('Building 0%'),'replacement loop');
+       const replacement=activeView();
+       check(space().tabs.length===3&&replacement.pid!==pid&&replacement.running.cmd===loop,'restart exactly once');
+       replacement.blocks.peek();
+       await state(([p])=>p?.source===replacement.n.id,'replacement in Peek');
+       await inspect('stop');await until(()=>$('.peek-stop'),'stop replacement');
+       $('.peek-stop').click();
+       await until(()=>simple(replacement)&&!replacement.running&&$('#shade').hidden,'replacement interrupted');
+       check(replacement.lastResult.code===130,'replacement reports end after interruption');
+       action('closeTab');await until(()=>space().tabs.length===2,'close replacement');
+       activate(space(),other)
+     }
+     await state(list=>!list.length,'loop cleanup')
+   }
+   action('clear');
+   input(v,'sleep 1');await until(()=>live(),'short command for stale dialog');
+   live().click();await state(([p])=>p?.command==='sleep 1','stale source');
+   await inspect('stop');await until(()=>$('.peek-stop'),'stale confirmation');
+   await until(()=>simple(v),'original ended before click');
+   input(v,'sleep 10');await until(()=>v.indicating&&v.running.cmd==='sleep 10','new command');
+   $('.peek-stop').click();
+   await until(()=>$('#toast').textContent===tr('Команда уже не выполняется в этой панели.'),'stale stop rejected');
+   check(v.running?.cmd==='sleep 10','next command unaffected');
+   v.term.input('\x03',true);await until(()=>simple(v),'clean up new command');
+   action('clear');
+   input(v,'python3 -u -c \'import signal as s; s.signal(s.SIGINT,s.SIG_IGN); input("Ready")\'');
+   await until(()=>live()&&currentLine(v)==='Ready','command with SIGINT ignored');
+   live().click();await state(([p])=>p?.lines.includes('Ready'),'uninterruptible command in Peek');
+   await inspect('restart');await until(()=>$('.restart-job')&&!$('.restart-job').disabled,'timeout confirmation');
+   $('.restart-job').click();
+   await wait(4300);
+   await until(()=>$('#toast').textContent===tr('Команда не завершилась после ⌃C. Проверь исходную панель.'),'interrupt timeout');
+   check(v.running&&space().tabs.length===2,'no duplicate when interrupt is ignored');
+   dismiss();input(v,'done');await until(()=>simple(v),'release timeout fixture');
+   qa('PASS Peek stop and restart across sleep PID changes, original shell, stale confirmation and ignored SIGINT');
+   action('clear');
+   input(v,'print DONE');await until(()=>simple(v)&&v.blocks.canPeek,'fresh block');
+   v.blocks.peek();await state(list=>list.length===1,'new Peek');
+   await inspect('restart');
+   await until(()=>$('.step-line')?.value==='print DONE','historical command restart');
+   const original=output(v).trimEnd();
+   $('.restart-job').click();
+   await until(()=>activeView()!==v&&simple(activeView())&&output(activeView()).includes('DONE'),'Peek relaunch in new tab');
+   check(v.pid===pid&&output(v).trimEnd()===original,'Peek restart preserves shell and output');
+   action('closeTab');await until(()=>space().tabs.length===2,'close restarted command');
+   activate(space(),other);
+   action('closeTab');await state(list=>!list.length,'pane disposal');
+   qa('PASS native Peek streaming, stack, independent move, port, fold, error, success, focus and cleanup',{exit:0})
+ }
+ async function verifyLens(original,simple){
+   addTab(home+'/app');
+   const v=activeView(),panel=()=>v.node.querySelector('.lens'),last=()=>v.blocks.entries().at(-1);
+   await until(()=>v.pid&&simple(v),'Lens shell');
+   const pid=v.pid;
+   function checkLensSpacing(){
+     const block=v.node.querySelector('.command-block.showing-lens');
+     const head=block.querySelector('.cb-head').getBoundingClientRect();
+     const guide=block.querySelector('.cb-guide').getBoundingClientRect();
+     const card=panel().getBoundingClientRect();
+     const gap=card.left-(guide.left+guide.right)/2;
+     const near=(a,b)=>Math.abs(a-b)<1;
+     check(near(head.left,card.left)&&gap>8,'Lens aligns with command');
+     check(near(card.top-head.bottom,gap)&&near(block.getBoundingClientRect().bottom-card.bottom,gap),'equal Lens gutters');
+     check(near(guide.top,card.top)&&near(guide.bottom,card.bottom),'guide matches Lens height')
+   }
+   async function run(cmd,kind){
+     const before=v.lastResult;
+     input(v,cmd);
+     await until(()=>simple(v)&&v.lastResult!==before,'Lens command '+kind);
+     if(kind)await until(()=>panel()?.querySelector(kind),'automatic Lens '+kind+' '+last()?.output().slice(0,120));
+   }
+   check(model.prefs.autoLens,'auto Lens default');
+   await run("print -r -- '{\"database\":{\"port\":5432},\"name\":\"<img>\"}'",'.lens-tree');
+   const selected=()=>Array.from(panel().querySelectorAll('.lens-node')).find(x=>x.textContent.includes('5432'));
+   const originalResult=last().output();
+   check(!panel().querySelector('img')&&originalResult.includes('<img>'),'JSON is untrusted text');
+   selected().click();check(panel().querySelector('.lens-detail').textContent==='$.database.port','nested path');
+   const field=panel().querySelector('input');field.focus();
+   window.tiny('paste',{text:'port'});
+   check(field.value==='port'&&v.blocks.emptyPrompt(),'paste into Lens search stays out of PTY');
+   check(panel().querySelectorAll('.lens-node').length===2,'search preserves ancestors');
+   panel().querySelector('.lens-zoom').click();
+   check($('#dialog.lens-modal .lens-query').value==='port','expanded search');
+   check($('#dialog.lens-modal .lens').offsetHeight===$('#dialog').clientHeight,'expanded Lens fills the dialog');
+   document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+   check(panel()?.querySelector('.lens-query').value==='port','Escape restores inline reader');
+   panel().querySelector('.lens-jump').click();
+   check(!panel()&&v.term.getSelection().includes('5432')&&last().output()===originalResult,'selected original line');
+   v.term.clearSelection();
+   preferences('autoLens');
+   const setting=$('[data-setting=autoLens]');check(setting.checked&&!$('.lens-peek').hidden,'Lens preferences');
+   setting.click();dismiss();
+   await run("print -r -- '{\"open\":false}'");
+   await until(()=>v.blocks.hasLens&&v.node.querySelectorAll('.cb-lens:not([hidden])').length>=2,'manual Lens controls');
+   check(!panel()&&!model.prefs.autoLens,'manual mode keeps text');
+   v.blocks.openLens(last().g);
+   await until(()=>panel()?.textContent.includes('false'),'manual Lens');
+   panel().querySelector('.lens-text').click();
+   preferences('autoLens');$('[data-setting=autoLens]').click();dismiss();
+   action('clear');
+   await run('cat ~/lens.json','.lens-tree');
+   selected().click();
+   await capture('lens-json');
+   checkLensSpacing();
+   await run("print -l 'key,amount,currency' 'second,20,EUR' 'first,3,USD'",'.lens-table');
+   panel().querySelector('th button').click();
+   check(panel().querySelector('tbody td').textContent==='first','sorted rows');
+   panel().querySelector('tbody td button').click();panel().querySelector('.lens-jump').click();
+   check(v.term.getSelection().includes('first,3,USD'),'sorted original line');
+   await run('git diff --cached','.diff-plus');
+   await run("print -l 'HTTP/1.1 200 OK' 'X-Test: demo' '' '{\"id\":42}'",'.lens-filter');
+   await run("print -l '{\"level\":\"warn\",\"msg\":\"check\"}' '{\"level\":\"info\",\"msg\":\"ok\"}'",'.lens-filter');
+   await run("print -rl -- '---' 'service:' '  port: 3000'",'.lens-tree');
+   await run('cat ~/sample.tsv','.lens-table');
+   check(panel().querySelector('tbody td').textContent==='coffee','TSV tab stops');
+   action('clear');await changeSystem('dark');
+   await run('cat ~/orders.proto','.lens-ref');
+   await capture('lens-protobuf');
+   checkLensSpacing();
+   panel().querySelector('.lens-ref').click();
+   check(panel().querySelector('.lens-detail').textContent==='shop.Request','proto type link');
+   action('clear');
+   await run("print -l 'CONTAINER ID   IMAGE       STATUS       NAMES' 'a123456789ab   nginx       Up 1 hour    web'",'.lens-table');
+   await capture('lens-docker');
+   await changeSystem('light');
+   v.term.input('p',true);
+   await until(()=>!panel()&&currentLine(v)==='p','typing returns to shell');
+   v.term.input('\x15',true);await until(()=>simple(v),'prompt ready');
+   await run('pwd');check(!panel()&&v.pid===pid,'plain output and stable shell');
+   action('closeTab');await until(()=>activeView()===original,'return after Lens');
+   qa('PASS Lens auto/manual, search, source lines, inline, expanded, all eight formats and live shell')
+ }
  async function verifySpaceEditor(v){
    const pid=v.pid,groups=model.spaces.length;
    const form=$('#dialog');
@@ -346,7 +713,9 @@
    check(!/[а-яё]/i.test(form.textContent),'English workspace labels');
    await capture('new-space-en');dismiss();
    historyPanel();check($('#history-query').placeholder==='Search commands and output','English history');dismiss();
-   preferences('mode');check(!/[а-яё]/i.test($('#prefs-page-0').textContent+$('#prefs-page-1').textContent),'English preferences');dismiss();
+   preferences('mode');
+   check($$('.prefs-list:not(.controls)').every(page=>!/[а-яё]/i.test(page.textContent)),'English preferences');
+   await capture('settings-en');dismiss();
    check(duration(1250)==='1.2 s'&&$('.cb-copy')?.title==='Copy Output','English duration and live block controls');
    check(!paletteEntries().some(item=>/[а-яё]/i.test(item.name+item.group)),'English command palette');
    action('palette');check($$('.result').some(row=>row.textContent==='Language'),'English palette settings');dismiss();
@@ -617,6 +986,7 @@
    await capture('jobs-en');
    $$('.task-row.finished').find(row=>row.textContent.includes('npm run build')).querySelector('.job-restart').click();
    check($('.step-line').value==='npm run build','restart review');
+   await capture('restart-en');
    $('.restart-job').click();
    await until(()=>activeTab()!==tab&&simple(activeView())&&output(activeView()).includes('READY_42'),'fresh restart with preserved logs');
    check(output(b).includes('READY_42'),'original output remains');
@@ -698,6 +1068,7 @@
    await until(()=>simple(v),'single-line prompt on launch');
    checkAppearance();
    if(home.endsWith('/projects/qa-home')){await verifyProjects(v,simple);return}
+   if(home.endsWith('/peek-fixture/qa-home')){await verifyPeek(v,simple);return}
    if(home.endsWith('/cli-brew/qa-home')){
      check(welcomeView===v&&v.cliState==='ready'&&$('#cli-offer').hidden,'Homebrew link detected');
      preferences('cli');
@@ -723,6 +1094,7 @@
      check(!welcomeView&&$('#welcome').inert&&!$('#welcome').classList.contains('visible'),'welcome is first launch only');
      check(model.prefs.mode==='dark','persist Dark');
      check(model.prefs.autoUpdates===false,'daily checks stay off after relaunch');
+     check(model.prefs.autoLens===false,'manual Lens survives relaunch');
      check(model.prefs.language==='en'&&document.documentElement.lang==='en'&&$('#settings').textContent==='Settings','persist English');
      qa('PASS English on relaunch',{language:'en'});
      check(model.templates[0]?.name==='Разработка'&&model.favorites[0]?.name==='Проверить индекс','persist favorites and templates');
@@ -834,7 +1206,7 @@
    function autoFetch(mode){
      preferences('fetchMode');
      const select=$('[data-setting=fetchMode]');
-     check(select===document.activeElement&&!$('.behavior').hidden,'jump to yattfetch setting');
+     check(select===document.activeElement&&!$('.shell-prefs').hidden,'jump to yattfetch setting');
      select.value=mode;select.dispatchEvent(new Event('change'));dismiss()
    }
    autoFetch('normal');
@@ -874,6 +1246,7 @@
    }
    autoFetch('off');
    await verifyBlocks(v,simple);
+   await verifyLens(v,simple);
    await verifyTwenty(v,simple);
    qa('PASS Horizon default, mini, full, split, yattfetch on new tab, tinyfetch, themes, text fallback');
    input(v,'print "Проверка $((21+21))"; print "\\e[32mколір\\e[0m"');
@@ -892,7 +1265,8 @@
    await capture('settings');
    selectMode('dark');checkAppearance(false);
    await capture('settings-dark');
-   $$('.prefs-tabs button')[1].click();await capture('settings-behavior-dark');$$('.prefs-tabs button')[0].click();
+   $$('.prefs-tabs button')[1].click();await capture('settings-behavior-dark');
+   $$('.prefs-tabs button')[4].click();await capture('settings-tools-dark');$$('.prefs-tabs button')[0].click();
    selectMode('system');
    await changeSystem('dark');await changeSystem('light');
    qa('PASS Dark, Light, System controls, saved mode migration and macOS appearance changes');
@@ -1041,6 +1415,9 @@
    preferences('language');$('.languages [value=en]').click();dismiss();
    preferences('autoUpdates');
    check(document.activeElement.dataset.setting==='autoUpdates','jump to automatic updates');
+   document.activeElement.click();dismiss();
+   preferences('autoLens');
+   check(document.activeElement.dataset.setting==='autoLens'&&document.activeElement.checked,'jump to Lens default');
    document.activeElement.click();dismiss();
    await wait(300);save();await wait(300);
    qa('PASS split, Git branch, settings, search and paste guard',{exit:0})

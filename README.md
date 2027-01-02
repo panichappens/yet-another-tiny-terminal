@@ -5,7 +5,7 @@
   <a href="https://github.com/panichappens/yet-another-tiny-terminal/actions/workflows/ci.yml"><img alt="Build and release" src="https://github.com/panichappens/yet-another-tiny-terminal/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 </p>
 
-**English** · [Русский](README-RU.md) · [Try the demo](https://panichappens.github.io/yet-another-tiny-terminal/) · [Download for macOS](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+**English** · [Русский](README-RU.md) · [Try the demo](https://panichappens.github.io/yet-another-tiny-terminal/#demo) · [Download for macOS](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 yatt is a macOS terminal for people who start with a single zsh tab and end up running three projects. Group live tabs into workspaces, search the output of a command you ran earlier, and keep a small floating terminal nearby.
 
@@ -60,6 +60,39 @@ Open another tab with **⌘T**, press **⌘⇧F**, and search for `build-42`. Th
 - Click the arrow beside a command to fold its output. Esc or typing brings the full transcript back.
 - Hover over a block to copy just its output. Choose **Line** or **Section** in **Settings → Appearance → Command blocks**.
 - Star a single-line command in History to name it and use it across workspaces. With the yatt prompt, Return inserts it into an empty command line. Review it and press Return again to run it.
+
+### Lens
+
+When a command finishes, Lens opens recognized output inside its command block. Try it with a local example.
+
+```sh
+printf '%s\n' '{"database":{"host":"localhost","port":5432}}'
+```
+
+Select **port** to copy its path or value. Use the line button to select the original text. Expand Lens for a larger view, then press Esc to return to the block. The original command never runs again.
+
+Lens supports JSON, simple YAML mappings and sequences, CSV and TSV tables, Docker container and image listings, Git diffs and logs, HTTP responses with headers, JSONL logs and text Protobuf schemas and messages. Lens reads the terminal buffer locally. It does not resolve imports or contact services. Ambiguous or oversized output stays in text.
+
+Turn off **Settings → Lens & Peek → Open in Lens by default** to open future results as text. Use **Lens** on an individual command to inspect it manually.
+
+### Peek
+
+Drag the prompt arrow or **Peek** outside the terminal to keep the last few lines of a command above other apps. Click **Peek** to put it in a stack at the top right. If the command has scrolled out of view, click its elapsed time in the status bar or choose **Open in Peek** in the command palette.
+
+- Use the chevron to collapse or expand a window. A successful command collapses to one line. An error expands the window and shows the exit code.
+- Peek uses progress and local server addresses printed by the command. A recognized server can stay in a compact window with its port.
+- Click the command in Peek to return to its pane. Closing Peek leaves the process running. Clearing the terminal or closing the source pane removes its windows.
+
+Two independent options under **Settings → Lens & Peek** are on by default.
+
+- **Auto Peek** offers to open the command from the elapsed time button in the status bar after 10 seconds.
+- **Peek on Background** shows the active pane’s running command when you switch apps or minimize yatt. The temporary window disappears when you return. Windows opened by hand stay visible. Closing a window with the × button dismisses automatic offers for that command.
+
+Use **…** to stop a command or restart it in a new tab. After confirmation, Peek sends ⌃C to the original pane. This also works for zsh loops such as a `for` loop that calls `sleep` on each iteration. Peek waits up to five seconds for the original command to finish before restarting. If it keeps running, Peek cancels the restart.
+
+For local servers, **Open in browser** checks that the port belongs to a process in the same pane.
+
+Peek mirrors the existing terminal buffer. Output in these windows is visible over other apps, including during screen sharing. Full-screen terminal programs are excluded.
 
 ### Workspaces and panes
 
@@ -123,7 +156,7 @@ yatt --version
 yatt --help
 ```
 
-**In other terminals** the Homebrew cask links `yatt` automatically. With the DMG, click **Set Up** on [first launch](docs/images/cli-en.png), or choose **Settings → Behavior → yatt command → Set Up** later. **Skip** and typing in the terminal both leave your files untouched.
+**In other terminals** the Homebrew cask links `yatt` automatically. With the DMG, click **Set Up** on [first launch](docs/images/cli-en.png), or choose **Settings → Terminal → yatt command → Set Up** later. **Skip** and typing in the terminal both leave your files untouched.
 
 Setup links `~/.local/bin/yatt` to the app. If zsh needs that directory in `PATH`, yatt appends a guarded entry to `~/.zshrc`. It keeps existing commands in their original order and never replaces an existing file. Open a new zsh tab in another terminal and try `yatt .`. For names starting with a dash, use `yatt -- ./-project`.
 
@@ -162,7 +195,7 @@ Select a worktree to return to its workspace. To remove a linked checkout, close
 | ⌥Space | Show or hide yatt while it is running, if enabled |
 | ⌘, | Open Settings |
 
-Choose **English** or **Русский** in **Settings → Interface → Language**. Dark, Light and System appearance apply immediately. To use your own zsh prompt, enable **My zsh theme** under **Behavior** and open a new tab.
+Press **⌘,** and use the sidebar search to find a setting. Press **Enter** to jump to the first match or **Esc** to clear the search. Choose **English** or **Русский** in **Settings → Interface → Language**. Dark, Light and System appearance apply immediately. To use your own zsh prompt, enable **My zsh theme** under **Terminal** and open a new tab.
 
 ## Sessions and privacy
 

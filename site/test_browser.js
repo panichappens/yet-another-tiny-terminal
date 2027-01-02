@@ -135,7 +135,7 @@
         getComputedStyle(screenshot).opacity === '1' && screenshot.getAnimations().length === 0,
         'Screenshot motion or dimming');
     }
-    const input = get('input');
+    const input = get('.yt-prompt input');
     const enter = value => {
       input.value = value;
       input.dispatchEvent(new Event('input'));
@@ -153,6 +153,102 @@
     enter('yattfetch');
     get('form').requestSubmit();
     requireCondition(get('.yt-output').textContent.includes('RAM'), 'Demo command');
+    const execute = cmd => { enter(cmd); get('.yt-prompt').requestSubmit(); };
+    const height = get('.yt-window').offsetHeight;
+    enter('doc');
+    press('Tab');
+    requireCondition(input.value === 'docker ps', 'Lens completion');
+    for (const lang of ['en','ru']) {
+      if (page.lang !== lang) click('[data-lang]');
+      click('[data-example="docker ps"]');
+      const commands = Array.from(get('.yt-samples').options, option => option.value).filter(Boolean);
+      requireCondition(commands.length >= 9, 'Lens examples');
+      for (const cmd of commands) {
+        execute(cmd);
+        requireCondition(get('.lens-list [data-lens-index]'), 'Lens result '+cmd);
+        requireCondition(get('.yt-window').offsetHeight === height, 'Demo layout shift '+cmd);
+        requireCondition(get('.yt-terminal').scrollWidth <= get('.yt-terminal').clientWidth+1, 'Demo overflow '+cmd);
+      }
+      click('[data-theme]');
+    }
+    execute('docker ps');
+    const filter = get('.lens-filter');
+    const search = get('.lens-query');
+    requireCondition(filter.offsetHeight === search.offsetHeight &&
+      parseFloat(getComputedStyle(filter).paddingRight) >= 20, 'Lens field alignment and arrow spacing');
+    for (const control of [filter,search]) {
+      control.focus({preventScroll:true});
+      const style = getComputedStyle(control);
+      requireCondition(document.activeElement === control && style.outlineStyle === 'none' &&
+        style.boxShadow === 'none', 'Lens must keep focus inside the field');
+    }
+    click('.lens-table th button');
+    requireCondition(get('.lens-table td').textContent === 'api', 'Docker sort');
+    search.value = 'redis';
+    search.dispatchEvent(new Event('input'));
+    requireCondition(page.querySelectorAll('.lens-table tbody tr').length === 1, 'Lens filter');
+    click('.lens-zoom');
+    requireCondition(get('.yt-expanded .lens'), 'Expand Lens');
+    click('.lens-text');
+    requireCondition(get('.lens-source-row.picked').textContent.includes('redis'), 'Expanded source');
+    click('.lens-zoom');
+    click('.lens-jump');
+    requireCondition(get('.yt-highlight').textContent.includes('redis'), 'Source mapping');
+    click('.yt-reopen');
+    requireCondition(get('.lens-query').value === 'redis', 'Keep Lens state');
+    click('.lens-settings');
+    click('[data-pref="autoLens"]');
+    click('[data-pref="autoPeek"]');
+    click('[data-pref="sections"]');
+    execute('cat app.json');
+    requireCondition(get('.yt-sections .yt-source') && !get('.lens'), 'Manual Lens');
+    click('.yt-reopen');
+    requireCondition(get('.lens-tree'), 'JSON tree');
+    execute('npm run build');
+    requireCondition(get('.yt-peek').hidden, 'Manual Peek');
+    click('.yt-open-peek');
+    click('[data-folder="docs"]');
+    requireCondition(!get('.yt-peek').hidden && get('.yt-last').textContent === 'ls', 'Background task');
+    click('.yt-origin');
+    requireCondition(get('.yt-last').textContent === 'npm run build', 'Return to task');
+    click('.yt-stop');
+    requireCondition(get('.yt-stop').hidden, 'Stop Peek');
+    click('.yt-restart');
+    requireCondition(!get('.yt-stop').hidden, 'Restart Peek');
+    click('.yt-compact');
+    requireCondition(get('.yt-mini'), 'Compact Peek');
+    click('.yt-close');
+    click('.yt-config');
+    click('[data-pref="autoPeek"]');
+    // The Pages check dumps the DOM immediately. Advance only the sample clock.
+    const interval = window.setInterval;
+    let tick, now = 0;
+    try {
+      Object.defineProperty(performance,'now',{configurable:true,value:()=>now});
+      window.setInterval = fn => { tick=fn; return 0; };
+      execute('npm run build');
+      requireCondition(!get('.yt-peek').hidden && !get('.yt-mini'), 'New task in Peek');
+      now += 7000;
+      tick();
+      requireCondition(get('.yt-progress').textContent === '50%', 'Build progress');
+      now += 7000;
+      tick();
+      requireCondition(get('.yt-done.yt-mini') && get('.yt-stop').hidden, 'Collapse on success');
+      execute('npm test');
+      click('.yt-compact');
+      now += 6000;
+      tick();
+      requireCondition(get('.yt-failed') && !get('.yt-mini') && get('.yt-current').textContent.includes('503'),
+        'Expand on failure');
+      click('.yt-close');
+    } finally {
+      delete performance.now;
+      window.setInterval = interval;
+    }
+    execute('echo <img src=x>');
+    requireCondition(!get('.yt-output img') && get('.yt-output').textContent === '<img src=x>', 'Literal echo');
+    execute('clear');
+    requireCondition(get('.yt-block').hidden, 'Clear demo');
     document.documentElement.dataset.check = 'passed';
   } catch (error) {
     document.documentElement.dataset.check = 'failed';

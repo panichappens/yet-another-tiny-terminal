@@ -245,6 +245,9 @@ footer button{padding:0 6px;min-height:23px;border-radius:6px;min-width:0}
 .tab.busy:after{content:"";position:absolute;bottom:2px;left:calc(50% - 9px);width:18px;height:2px;border-radius:4px;background:var(--activity)}
 #elapsed{color:var(--faint);flex:none;font-size:11.5px;gap:4px}
 #elapsed .icon{height:13px;width:13px}
+#elapsed.peek-offer{color:var(--text);background:color-mix(in srgb,var(--activity) 14%,transparent);padding-inline:8px;gap:6px}
+#elapsed.peek-offer .icon{color:var(--activity)}
+#elapsed.peek-offer:hover{background:color-mix(in srgb,var(--activity) 24%,transparent)}
 .error-line{pointer-events:none}
 .error-line:before{content:"";position:absolute;left:-6px;top:1px;bottom:1px;width:75vw;background:linear-gradient(90deg,color-mix(in srgb,var(--danger) 9%,transparent),transparent 82%);pointer-events:none}
 :root #menu,:root #dialog.commands{

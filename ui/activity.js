@@ -51,15 +51,22 @@ function showElapsed(v){
  if(!tick&&elapsedTimer){clearInterval(elapsedTimer);elapsedTimer=null}
  node.hidden=!v||v.exited||(!live&&!result);
  if(node.hidden)return;
- const bad=!live&&result.code!==0;
- const label=live?duration(performance.now()-v.running.time):duration(result.ms);
+ const stopped=!live&&result.stopped,bad=!live&&result.code!==0&&!stopped;
+ const elapsed=live?performance.now()-v.running.time:result.ms;
+ const label=duration(elapsed);
+ if(live)v.blocks.peeks.elapsed(label);
  node.classList.toggle('danger',bad);
- const mark=bad?'alert':'clock';
+ // Reuse the status bar clock. Long commands get a quiet, actionable hint.
+ const offer=live&&elapsed>=10000&&model.prefs.autoPeek&&v.blocks.peeks.canOffer();
+ node.classList.toggle('peek-offer',!!offer);
+ const mark=offer?'external':stopped?'stop':bad?'alert':'clock';
  if(node.dataset.mark!==mark){
    node.dataset.mark=mark;node.replaceChildren(icon(mark),el('span'))
  }
- node.lastChild.textContent=bad?result.code+' · '+label:label;
+ node.lastChild.textContent=offer?tr('Открыть в Peek')+' · '+label:bad?result.code+' · '+label:label;
  node.title=live?tr('Выполняется команда'):(tr('Код завершения ')+result.code+' · '+result.ms+tr(' мс'))
+ node.disabled=!v.blocks.canPeek;
+ if(!node.disabled)node.title+=' · '+(v.blocks.hasPeek?tr('Закрыть Peek'):tr('Открыть в Peek'))
 }
 function stopActivity(v){
  clearTimeout(v.activityDelay);
@@ -109,7 +116,7 @@ function watchActivity(v){
      }
      if(activeView()===v)updatePortBadge(v);
      v.activityDelay=setTimeout(()=>{
-       v.indicating=true;paintActivity(v.t);
+       v.indicating=true;paintActivity(v.t);v.blocks.request();v.blocks.peeks.indicate();
        if(activeView()===v)showElapsed(v);
      },230);
      return true

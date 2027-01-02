@@ -103,13 +103,18 @@ if [[ -n $_tt_task && -o interactive && -t 1 ]]; then
     fi
     builtin printf '\033]7714;prompt\007%s\n' "$invocation"
     (( $+functions[_tiny_preexec] )) && _tiny_preexec
-    if (( line )); then
-      # An explicitly reviewed scenario runs in a separate, non-interactive shell.
-      command /bin/zsh -c "$invocation"
-    else
-      command "${(@s: :)invocation}"
-    fi
-    _tiny_precmd
+    {
+      if (( line )); then
+        # An explicitly reviewed scenario runs in a separate, non-interactive shell.
+        command /bin/zsh -c "$invocation"
+      else
+        command "${(@s: :)invocation}"
+      fi
+    } always {
+      # This hook runs inside precmd. Ctrl+C would otherwise skip the
+      # command-end marker and leave the restarted block running in Peek.
+      _tiny_precmd
+    }
   }
   add-zsh-hook precmd _tt_run_once
 else

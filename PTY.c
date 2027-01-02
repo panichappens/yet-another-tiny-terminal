@@ -5,6 +5,7 @@
 #include <libproc.h>
 #include <crt_externs.h>
 #include <signal.h>
+#include <termios.h>
 #include <errno.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -90,6 +91,14 @@ void tt_size(int fd,int cols,int rows){
 }
 int tt_busy(int fd,pid_t pid){
   int fg=tcgetpgrp(fd);return fg>0&&fg!=pid?fg:0;
+}
+// Use the terminal's interrupt character so zsh also breaks out of a loop
+// when the foreground child changes. Never inject text into a raw-mode app.
+int tt_interrupt(int fd){
+  struct termios mode;
+  if(fd<0||tcgetattr(fd,&mode)!=0||!(mode.c_lflag&ISIG)||
+     mode.c_cc[VINTR]==_POSIX_VDISABLE||tcgetpgrp(fd)<=0)return 0;
+  return write(fd,&mode.c_cc[VINTR],1)==1;
 }
 // Checked only when closing. A shell can own a background or suspended job
 // even while it has control of the foreground process group.

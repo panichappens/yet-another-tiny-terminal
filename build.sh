@@ -29,11 +29,12 @@ chmod +x "$resources/bin/"*
 cp shell/.zshenv shell/.zprofile shell/.zshrc "$resources/shell/"
 target="arm64-apple-macosx$minimum"
 swift_flags=(-target "$target" -O -module-cache-path "$PWD/check.noindex/cache")
+if [[ "${QA:-0}" == 1 ]]; then swift_flags+=(-D YATT_QA); fi
 clang -target "$target" -O2 -Wall "-DYATT_VERSION=\"$version\"" -c PTY.c -o "$scratch/PTY.o"
 swiftc "${swift_flags[@]}" -framework IOKit Fetch.swift -o "$app/Contents/MacOS/yattfetch"
 swiftc "${swift_flags[@]}" -import-objc-header PTY.h -framework Quartz -framework WebKit \
   -F "$app/Contents/Frameworks" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
-  -framework Carbon -framework UserNotifications main.swift Session.swift Files.swift Git.swift Updates.swift Launcher.swift CLISetup.swift ProjectScripts.swift Ports.swift ProjectJobs.swift \
+  -framework Carbon -framework UserNotifications main.swift Session.swift Files.swift Git.swift Updates.swift Launcher.swift CLISetup.swift ProjectScripts.swift Ports.swift ProjectJobs.swift Peek.swift \
   "$scratch/PTY.o" -o "$app/Contents/MacOS/yatt"
 for executable in yattfetch yatt; do
   [[ "$(lipo -archs "$app/Contents/MacOS/$executable")" == arm64 ]] || {

@@ -40,6 +40,13 @@ class LandingPage(unittest.TestCase):
             self.assertIn('href="license.txt" rel="license"', page)
             self.assertIn('<code>brew install --cask panichappens/tap/yatt</code>', page)
             self.assertIn('id="install"', page)
+            self.assertIn('id="demo"', page)
+            self.assertLess(page.index('src="demo.js"'), page.index('src="app.js"'))
+            script = (output / "demo.js").read_text(encoding="utf-8")
+            for name in ("elements.js", "lens-data.js", "lens.js"):
+                self.assertIn((build.BASE.parent / "ui" / name).read_text(encoding="utf-8"), script)
+            self.assertNotIn("messageHandlers", script)
+            self.assertEqual((output / "lens.css").read_bytes(), (build.BASE.parent / "ui/lens.css").read_bytes())
             self.assertEqual((output / "license.txt").read_bytes(), (build.BASE.parent / "LICENSE").read_bytes())
             self.assertIn('data-mode="light"', page)
             self.assertIn('class="yt-intro"', page)
@@ -113,7 +120,11 @@ class LandingPage(unittest.TestCase):
             self.assertIn(value, track)
         for value in ("Commands and output", "Команды и вывод", "Port forwarding", "Проброс портов"):
             self.assertIn(value, panels)
-        self.assertEqual(panels.count('<li>'), 18)
+        self.assertIn('Detachable Peek windows', panels)
+        self.assertIn('Отрывные блоки Peek', panels)
+        self.assertIn('Searchable settings', panels)
+        self.assertIn('Настройки с поиском', panels)
+        self.assertEqual(panels.count('<li>'), 21)
         self.assertEqual(panels.count('lang="en"'), panels.count('lang="ru"'))
 
     def test_invalid_feed(self):

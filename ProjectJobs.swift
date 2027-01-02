@@ -73,7 +73,8 @@ extension App {
       guard let pane = o["pane"] as? String, let s = active[pane],
             let pid = o["pid"] as? Int32, let job = ShellJob(s,pid),
             job.name == o["name"] as? String, job.group == o["group"] as? Int32,
-            String(job.birth) == o["birth"] as? String else { return nil }
+            String(job.birth) == o["birth"] as? String,
+            o["requireForeground"] as? Bool != true || job.foreground else { return nil }
       return job
     }
     let changed = tr("Задача уже завершилась или изменилась.")

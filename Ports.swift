@@ -82,6 +82,20 @@ extension App {
     Dictionary(active.values.map { ($0.pid,$0.id) }, uniquingKeysWith: { _,last in last })
   }
 
+  func peekListener(_ pane: String, port: Int, completion: @escaping (Bool) -> Void) {
+    let shells = paneShells
+    portsQueue.async {
+      let candidates = (try? listeners(shells))?.filter {
+        $0.port == port && $0.pane == pane &&
+          ["*", "[::1]", "[::]", "0.0.0.0", "127.0.0.1"].contains($0.address) &&
+          $0.process.range(of:"^(postgres|redis|mysqld|mongod|sshd)",options:[.regularExpression,.caseInsensitive]) == nil
+      } ?? []
+      DispatchQueue.main.async {
+        completion(candidates.contains { $0.belongs(to:self.paneShells) })
+      }
+    }
+  }
+
   func portRequest(_ o: Obj, token: String) {
     let shells = paneShells
     let stopping = o["stop"] as? Bool == true
