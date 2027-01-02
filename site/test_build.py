@@ -40,6 +40,13 @@ class LandingPage(unittest.TestCase):
             self.assertIn('href="license.txt" rel="license"', page)
             self.assertIn('<code>brew install --cask panichappens/tap/yatt</code>', page)
             self.assertIn('id="install"', page)
+            self.assertIn('id="demo"', page)
+            self.assertLess(page.index('src="demo.js"'), page.index('src="app.js"'))
+            script = (output / "demo.js").read_text(encoding="utf-8")
+            for name in ("elements.js", "lens-data.js", "lens.js"):
+                self.assertIn((build.BASE.parent / "ui" / name).read_text(encoding="utf-8"), script)
+            self.assertNotIn("messageHandlers", script)
+            self.assertEqual((output / "lens.css").read_bytes(), (build.BASE.parent / "ui/lens.css").read_bytes())
             self.assertEqual((output / "license.txt").read_bytes(), (build.BASE.parent / "LICENSE").read_bytes())
             self.assertIn('data-mode="light"', page)
             self.assertIn('class="yt-intro"', page)

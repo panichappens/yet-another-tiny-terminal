@@ -154,9 +154,25 @@ def render(feed):
     return re.sub(r"@@([A-Z]+)@@", lambda m: values[m[1]], page)
 
 
+def build_demo(out):
+    """Share the app's Lens renderer and parser, without any native bridge."""
+    ui = BASE.parent / "ui"
+    parts = [(ui / name).read_text(encoding="utf-8")
+             for name in ("elements.js", "lens-data.js", "lens.js")]
+    catalog = json.loads((ui / "en.json").read_text(encoding="utf-8"))
+    labels = {key: catalog[key] for key in sorted(set(re.findall(r"tr\('([^']+)'", parts[-1])))}
+    script = "\n".join(["const yattDemo = (() => {", *parts,
+                        "const lensLabels = " + json.dumps(labels, ensure_ascii=False) + ";",
+                        (BASE / "demo.js").read_text(encoding="utf-8"),
+                        "return createDemo;", "})();"])
+    (out / "demo.js").write_text(script, encoding="utf-8")
+    shutil.copyfile(ui / "lens.css", out / "lens.css")
+
+
 def build(feed, out):
     page = render(feed)
     out.mkdir(parents=True, exist_ok=True)
+    build_demo(out)
     for name in ("style.css", "app.js", "start.js"):
         shutil.copyfile(BASE / name, out / name)
     shutil.copyfile(BASE.parent / "Frost.svg", out / "icon.svg")
@@ -179,6 +195,8 @@ def build(feed, out):
   <title>yatt — Yet Another Tiny Terminal for macOS</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="lens.css">
+  <script defer src="demo.js"></script>
   <script defer src="app.js"></script>
   <script defer src="start.js"></script>
 </head>

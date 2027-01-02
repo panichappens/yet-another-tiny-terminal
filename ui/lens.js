@@ -3,6 +3,7 @@
 // This view consumes a snapshot, never a shell or a network client. Only small
 // UI choices survive closing it, on the command's in-memory marker object.
 function outputLens(data,state,actions){
+ const {tr,copy,preferences,modal,dismiss}=actions;
  const {kind,lines,columns}=data;
  const root=el('section','lens'),head=el('div','lens-head'),list=el('div','lens-list'),foot=el('div','lens-foot');
  const title={docker:data.container?tr('Контейнеры'):tr('Образы'),table:data.title,json:'JSON',yaml:'YAML',
@@ -18,7 +19,6 @@ function outputLens(data,state,actions){
  function ctl(name,key,run,cls=''){
    const b=button('',run,key,'lens-btn '+cls);b.title=name;set(b,'aria-label',name);return b
  }
- function copy(text){post('copy',{text});notice(tr('Скопировано'))}
  function cell(text,cls=''){return el('span',cls,text)}
  const full=ctl(tr('Развернуть Lens'),'expand',zoom,'lens-zoom');
  const textButton=button(tr('Текст'),()=>showSource(false),'','lens-text');

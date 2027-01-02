@@ -35,6 +35,9 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ### Website
 
+- Explore sample output in Lens and follow a simulated build or failing test in Peek in the [browser demo](https://panichappens.github.io/yet-another-tiny-terminal/#demo). All examples run locally in the page.
+- В [демо на сайте](https://panichappens.github.io/yet-another-tiny-terminal/#demo) можно разобрать вывод в Lens и проследить за сборкой или падением теста в Peek. Демо имитирует команды в браузере без доступа к компьютеру.
+
 - Explore upcoming versions on the [interactive roadmap](https://panichappens.github.io/yet-another-tiny-terminal/#roadmap) or read the [full plan](ROADMAP.md).
 - На сайте появились [планы развития](https://panichappens.github.io/yet-another-tiny-terminal/#roadmap) с макетами для каждой версии. В [дорожной карте](ROADMAP-RU.md) описаны функции и сценарии проверки.
 

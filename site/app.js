@@ -19,8 +19,11 @@ function yattLanding(root, options = {}) {
     scriptsText: ["Choose a task from package.json, Makefile or justfile. Run it in a fresh tab or split.", "Выбери задачу из package.json, Makefile или justfile и запусти её в новой вкладке или панели."],
     new: ['New in', 'Что нового в'], setup: ['Install','Установка'], image: ['Disk image','Образ DMG'],
     tryHere: ['Try it here', 'Попробуй здесь'],
-    demoBody: ['Type git and press Tab to complete the command. Press Return to run it or try an example below the window.',
-               'Введи git и нажми Tab, чтобы дополнить команду. Запусти её клавишей Enter или выбери пример под окном.'],
+    preview: ['1.5.0 preview', 'Превью 1.5.0'],
+    demoBody: ['Pick an example or type a command. Tab completes it, Return runs it.',
+               'Выбери пример или введи команду. Tab дополнит её, Enter запустит.'],
+    inspect: ['Explore container data', 'Разбери вывод Docker'],
+    follow: ['Watch a build', 'Следи за сборкой'],
     intro: ['A terminal for macOS with project workspaces, scripts and Git at your fingertips.',
             'Терминал для macOS с рабочими пространствами, скриптами проектов и Git под рукой.'],
     download: ['Download for macOS', 'Скачать для macOS'], try: ['Try', 'Попробуй'],
@@ -45,8 +48,10 @@ function yattLanding(root, options = {}) {
     unknown: ['Demo only. Type help to see the commands.', 'Это демо. Введи help для списка команд.'],
     local: ['This browser demo has no access to your shell.', 'Демо работает в браузере без доступа к твоему Mac.']
   };
-  const form = find('.yt-prompt'), input = find('input'), logo = find('.yt-run'), output = find('.yt-output');
+  const form = find('.yt-prompt'), input = find('.yt-prompt input'), logo = find('.yt-run'), output = find('.yt-output');
   const version = root.dataset.version;
+  const [major,minor] = version.split('.').map(Number);
+  find('.yt-demo-preview').hidden = !(major === 1 && minor < 5);
   const state = {
     lang: options.lang === 'ru' ? 'ru' : 'en',
     mode: options.mode || 'light',
@@ -73,6 +78,13 @@ function yattLanding(root, options = {}) {
     }
     output.append(banner, stats);
   }
+  const demo = yattDemo({find, all, state, run, display, returnTo(folder, entry) {
+    entry.draft = active[folder].draft;
+    active[folder] = entry;
+    entry.folded = false;
+    selectFolder(folder);
+    input.focus({preventScroll:true});
+  }});
   function display() {
     const {cmd, folded} = active[state.folder];
     const app = state.folder === 'app';
@@ -80,11 +92,13 @@ function yattLanding(root, options = {}) {
     const [head] = command.split(' ');
     find('.yt-block').hidden = !cmd;
     find('.yt-last').replaceChildren(unit('b','',head),command.slice(head.length));
+    demo.closePanels();
     output.replaceChildren();
     output.hidden = !!folded;
     logo.setAttribute('aria-expanded',!folded);
     all('[data-folder]').forEach(btn=>btn.setAttribute('aria-pressed', btn.dataset.folder === state.folder));
     all('.yt-picks button').forEach(btn=>btn.setAttribute('aria-pressed', btn.textContent===command));
+    if (demo.render(active[state.folder], command)) return;
     const line = (...content) => {
       const row=unit('div');
       row.append(...content);
@@ -117,8 +131,9 @@ function yattLanding(root, options = {}) {
         }
         break;
       case 'help':
-        line(unit('span','aqua','yattfetch   git status   ls'));
-        line('pwd   echo   yatt doctor   yatt --version   clear');
+        demo.help();
+        line('yattfetch   git status   ls   pwd   echo');
+        line('yatt doctor   yatt --version   clear');
         line(unit('span','soft',text('local')));
         break;
       case 'pwd': line('/Users/dev/'+state.folder);break;
@@ -130,7 +145,7 @@ function yattLanding(root, options = {}) {
     }
   }
   // Complete only commands simulated by this page. Never send input anywhere.
-  const demos = ['yattfetch','yatt doctor','yatt --version','git status','ls','pwd','echo','help','clear'];
+  const demos = ['yattfetch','yatt doctor','yatt --version','git status','ls','pwd','echo','help','clear', ...demo.commands];
   const ghost = find('.yt-suggestion');
   let dismissed = '', composing = false;
   function suggestion() {
@@ -164,11 +179,11 @@ function yattLanding(root, options = {}) {
   input.addEventListener('click', updateSuggestion);
   input.addEventListener('select', updateSuggestion);
 
-  function run(value) {
+  function run(value, example = false) {
     dismissed='';
     value = value.trim();
     if(!value) return;
-    active[state.folder]={cmd:value==='clear'?'':value};
+    active[state.folder]={cmd:value==='clear'?'':value, example};
     input.value='';
     updateSuggestion();
     display();
@@ -187,14 +202,15 @@ function yattLanding(root, options = {}) {
     logo.setAttribute('aria-expanded',!current.folded);
   });
   all('.yt-picks button').forEach(btn=>btn.onclick=()=>run(btn.textContent));
-  all('[data-folder]').forEach(btn=>btn.onclick=()=>{
+  function selectFolder(folder) {
     active[state.folder].draft=input.value;
-    state.folder=btn.dataset.folder;
+    state.folder=folder;
     dismissed='';
     input.value=active[state.folder].draft||'';
     updateSuggestion();
     display();
-  });
+  }
+  all('[data-folder]').forEach(btn=>btn.onclick=()=>selectFolder(btn.dataset.folder));
 
   function chooseMethod(name) {
     all('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===name)));

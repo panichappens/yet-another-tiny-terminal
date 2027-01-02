@@ -5,7 +5,7 @@
   <a href="https://github.com/panichappens/yet-another-tiny-terminal/actions/workflows/ci.yml"><img alt="Build and release" src="https://github.com/panichappens/yet-another-tiny-terminal/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 </p>
 
-**English** · [Русский](README-RU.md) · [Try the demo](https://panichappens.github.io/yet-another-tiny-terminal/) · [Download for macOS](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+**English** · [Русский](README-RU.md) · [Try the demo](https://panichappens.github.io/yet-another-tiny-terminal/#demo) · [Download for macOS](https://github.com/panichappens/yet-another-tiny-terminal/releases/latest) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 yatt is a macOS terminal for people who start with a single zsh tab and end up running three projects. Group live tabs into workspaces, search the output of a command you ran earlier, and keep a small floating terminal nearby.
 

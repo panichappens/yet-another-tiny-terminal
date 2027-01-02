@@ -184,6 +184,8 @@ function commandBlocks(v){
    expand();grid=bounds();if(!grid)return;
    const {data,offsets}=source;
    const panel=outputLens(data,g.lensState??={},{
+     tr,preferences,modal,dismiss,
+     copy(text){post('copy',{text});notice(tr('Скопировано'))},
      activate(){if(v!==activeView())choosePane(v.t,v.n.id,false)},
      text:showText,
      restore(root){
