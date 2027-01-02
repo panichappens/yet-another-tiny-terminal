@@ -1,4 +1,34 @@
 {
+  "1.5.0": {
+    "title": ["Lens and Peek", "Lens и Peek"],
+    "items": [
+      {
+        "icon": "zoom", "command": "docker ps",
+        "en": ["Lens", "Sort containers, explore a JSON tree or inspect a Protobuf schema. Jump from a value to the original line."],
+        "ru": ["Lens", "Сортируй контейнеры, раскрывай дерево JSON или изучай схему Protobuf. От значения можно перейти к исходной строке."]
+      },
+      {
+        "icon": "pulse",
+        "en": ["Peek", "Drag a command out of yatt to follow it above other apps. The window collapses on success and opens up on failure."],
+        "ru": ["Peek", "Перетащи команду за пределы yatt и следи за ней поверх других окон. При успехе окно свернётся, при ошибке раскроется."]
+      },
+      {
+        "icon": "play",
+        "en": ["Task controls", "Open a local server, stop a task or edit the command before restarting it from Peek."],
+        "ru": ["Управление задачей", "Из Peek можно открыть локальный сервер, остановить задачу или изменить команду перед перезапуском."]
+      },
+      {
+        "icon": "settings", "keys": "⌘,",
+        "en": ["Searchable settings", "Jump to a setting by name. Control when Lens and Peek open and preview changes to your font and cursor."],
+        "ru": ["Поиск в настройках", "Найди параметр по названию. Выбери, когда открывать Lens и Peek, и сразу оцени изменения шрифта и курсора."]
+      },
+      {
+        "icon": "terminal", "command": "npm test",
+        "en": ["Browser demo", "Try Lens on sample data or see how Peek handles a failing test. All commands are simulated locally."],
+        "ru": ["Демо в браузере", "Попробуй Lens на примерах данных или посмотри, как Peek реагирует на ошибку теста. Все команды имитируются в браузере."]
+      }
+    ]
+  },
   "1.4.0": {
     "title": ["Tasks and launch plans", "Задачи и сценарии"],
     "items": [
