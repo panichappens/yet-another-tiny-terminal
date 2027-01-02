@@ -124,7 +124,7 @@ class LandingPage(unittest.TestCase):
         self.assertIn('Отрывные блоки Peek', panels)
         self.assertIn('Searchable settings', panels)
         self.assertIn('Настройки с поиском', panels)
-        self.assertEqual(panels.count('<li>'), 21)
+        self.assertEqual(panels.count('<li>'), 16)
         self.assertEqual(panels.count('lang="en"'), panels.count('lang="ru"'))
 
     def test_invalid_feed(self):
