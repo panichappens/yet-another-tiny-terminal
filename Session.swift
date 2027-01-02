@@ -106,6 +106,10 @@ final class Session {
       if readEnded { readMore() }
     }
   }
+  func interrupt() -> Bool {
+    // Do not queue an interrupt behind other input for a later command.
+    !ended && !readEnded && pending.isEmpty && tt_interrupt(fd) == 1
+  }
   func send(_ bytes: Data) {
     guard fd >= 0, !bytes.isEmpty else { return }
     if pending.count + bytes.count > 8 * 1024 * 1024 {

@@ -419,7 +419,9 @@
    check(url==='http://localhost:'+listener.port,'browser restricted to verified localhost');
    await inspect('restart');
    await until(()=>$('.step-line')?.value==='python3 -u serve.py','live restart preview');
-   dismiss();await inspect('stop');await wait(200);
+   dismiss();await inspect('stop');
+   await until(()=>$('.peek-stop'),'stop confirmation');
+   dismiss();
    check(v.running&&v.pid===pid,'QA cancels stop');
    await inspect('close');
    await state(list=>!list.length,'dismiss temporary server');
@@ -434,6 +436,66 @@
    await away(false);
    await state(list=>!list.length,'remove completed automatic on return');
    qa('PASS Auto Peek, background transitions, manual override, action menus, localhost and restart preview');
+   const loop='for p in {0..100..5}; do echo "Building $p%"; sleep 2; done';
+   const foreground=async()=>(await nativeQuery('jobs',{panes:[v.n.id]})).items.find(j=>j.foreground);
+   for(const kind of ['stop','restart']){
+     action('clear');input(v,loop);
+     await until(()=>live()&&output(v).includes('Building 0%'),'loop started');
+     const first=await foreground();
+     check(first?.name==='sleep','initial sleep');
+     if(kind==='stop')live().click();else await away(true);
+     await state(([p])=>p?.command===loop,'whole loop in Peek');
+     await inspect(kind);
+     await until(()=>kind==='stop'?$('.peek-stop'):$('.step-line')?.value===loop,'loop confirmation');
+     if(kind==='restart')await away(false);
+     await capture('peek-'+kind);
+     await until(()=>output(v).includes('Building 5%'),'next loop iteration');
+     const next=await foreground();
+     check(next?.name==='sleep'&&first.pid!==next.pid,'sleep must change during confirmation');
+     $(kind==='stop'?'.peek-stop':'.restart-job').click();
+     await until(()=>simple(v)&&!v.running&&$('#shade').hidden,'whole loop interrupted '+kind);
+     check(pid===v.pid&&v.lastResult.code===130,'interrupt preserves original zsh '+kind);
+     if(kind==='stop'){
+       await state(([p])=>p?.stopped&&p.fold&&p.code===130,'neutral stop status');
+       check(!$('#elapsed').classList.contains('danger'),'manual stop is not a failure');
+       await inspect('',0,'stopped');
+       await inspect('close');
+     }else{
+       await until(()=>activeView()!==v&&activeView().running&&output(activeView()).includes('Building 0%'),'replacement loop');
+       const replacement=activeView();
+       check(space().tabs.length===3&&replacement.pid!==pid&&replacement.running.cmd===loop,'restart exactly once');
+       replacement.blocks.peek();
+       await state(([p])=>p?.source===replacement.n.id,'replacement in Peek');
+       await inspect('stop');await until(()=>$('.peek-stop'),'stop replacement');
+       $('.peek-stop').click();
+       await until(()=>simple(replacement)&&!replacement.running&&$('#shade').hidden,'replacement interrupted');
+       check(replacement.lastResult.code===130,'replacement reports end after interruption');
+       action('closeTab');await until(()=>space().tabs.length===2,'close replacement');
+       activate(space(),other)
+     }
+     await state(list=>!list.length,'loop cleanup')
+   }
+   action('clear');
+   input(v,'sleep 1');await until(()=>live(),'short command for stale dialog');
+   live().click();await state(([p])=>p?.command==='sleep 1','stale source');
+   await inspect('stop');await until(()=>$('.peek-stop'),'stale confirmation');
+   await until(()=>simple(v),'original ended before click');
+   input(v,'sleep 10');await until(()=>v.indicating&&v.running.cmd==='sleep 10','new command');
+   $('.peek-stop').click();
+   await until(()=>$('#toast').textContent===tr('Команда уже не выполняется в этой панели.'),'stale stop rejected');
+   check(v.running?.cmd==='sleep 10','next command unaffected');
+   v.term.input('\x03',true);await until(()=>simple(v),'clean up new command');
+   action('clear');
+   input(v,'python3 -u -c \'import signal as s; s.signal(s.SIGINT,s.SIG_IGN); input("Ready")\'');
+   await until(()=>live()&&currentLine(v)==='Ready','command with SIGINT ignored');
+   live().click();await state(([p])=>p?.lines.includes('Ready'),'uninterruptible command in Peek');
+   await inspect('restart');await until(()=>$('.restart-job')&&!$('.restart-job').disabled,'timeout confirmation');
+   $('.restart-job').click();
+   await wait(4300);
+   await until(()=>$('#toast').textContent===tr('Команда не завершилась после ⌃C. Проверь исходную панель.'),'interrupt timeout');
+   check(v.running&&space().tabs.length===2,'no duplicate when interrupt is ignored');
+   dismiss();input(v,'done');await until(()=>simple(v),'release timeout fixture');
+   qa('PASS Peek stop and restart across sleep PID changes, original shell, stale confirmation and ignored SIGINT');
    action('clear');
    input(v,'print DONE');await until(()=>simple(v)&&v.blocks.canPeek,'fresh block');
    v.blocks.peek();await state(list=>list.length===1,'new Peek');

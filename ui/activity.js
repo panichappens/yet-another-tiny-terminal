@@ -51,7 +51,7 @@ function showElapsed(v){
  if(!tick&&elapsedTimer){clearInterval(elapsedTimer);elapsedTimer=null}
  node.hidden=!v||v.exited||(!live&&!result);
  if(node.hidden)return;
- const bad=!live&&result.code!==0;
+ const stopped=!live&&result.stopped,bad=!live&&result.code!==0&&!stopped;
  const elapsed=live?performance.now()-v.running.time:result.ms;
  const label=duration(elapsed);
  if(live)v.blocks.peeks.elapsed(label);
@@ -59,7 +59,7 @@ function showElapsed(v){
  // Reuse the status bar clock. Long commands get a quiet, actionable hint.
  const offer=live&&elapsed>=10000&&model.prefs.autoPeek&&v.blocks.peeks.canOffer();
  node.classList.toggle('peek-offer',!!offer);
- const mark=offer?'external':bad?'alert':'clock';
+ const mark=offer?'external':stopped?'stop':bad?'alert':'clock';
  if(node.dataset.mark!==mark){
    node.dataset.mark=mark;node.replaceChildren(icon(mark),el('span'))
  }

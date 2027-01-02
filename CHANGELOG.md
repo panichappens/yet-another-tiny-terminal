@@ -14,6 +14,9 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 - Peek offers a shortcut after 10 seconds and follows the active command when you switch apps. Control each option in Settings → Behavior. Use the window menu to stop a process, restart a command or open a local server.
 - Через 10 секунд yatt предложит открыть команду в Peek. При смене приложения Peek покажет активную команду. Обе функции можно отключить в разделе «Поведение». В меню окна можно остановить процесс, перезапустить команду или открыть локальный сервер.
 
+- Stop and restart a whole shell loop from Peek, even when it starts a new process on each iteration.
+- В Peek можно остановить и перезапустить цикл целиком, даже если на каждой итерации меняется процесс.
+
 ### Lens
 
 - Inspect recognized command output inline or in an expanded view. Search, sort, copy a value and jump to its source line. Turn off automatic opening in Settings → Behavior.

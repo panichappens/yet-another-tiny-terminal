@@ -109,7 +109,7 @@ function commandPeeks(v,layer,request,pending,command){
    if(!opened.has(g))return;
    const live=g===pending();
    const lines=peekTail(term.buffer.normal,g,live);
-   send(g,kind,{lines,...peekHints(lines),...props})
+   send(g,kind,{lines,...peekHints(lines),...props,stopped:!!g.stopped})
  }
  function open(g,drag=false){
    if(!available(g))return;
@@ -137,6 +137,7 @@ function commandPeeks(v,layer,request,pending,command){
  }
  function finish(g,code,ms){
    if(g===away)away=null;
+   g.interruptDone?.({sent:true});
    clearTimeout(timer);timer=null;
    if(opened.has(g)){
      if(!g.end||g.end.isDisposed){forget(g);return}
@@ -169,30 +170,54 @@ function commandPeeks(v,layer,request,pending,command){
      refocus();return
    }
  }
- async function action(key,kind,live){
+ // A single zsh command can span many foreground jobs. Keep its block and
+ // shell identity across the dialog, then wait for that block's end marker.
+ function interrupt(g,pid){
+   if(terminals.get(v.n.id)!==v||v.pid!==pid||!available(g)||g!==pending()||g.interruptDone){
+     return Promise.resolve({error:tr('Команда уже не выполняется в этой панели.')})
+   }
+   return new Promise(resolve=>{
+     const done=result=>{
+       if(g.interruptDone!==done)return;
+       clearTimeout(timeout);delete g.interruptDone;resolve(result)
+     };
+     const timeout=setTimeout(()=>done({error:tr('Команда не завершилась после ⌃C. Проверь исходную панель.')}),5000);
+     g.interruptDone=done;
+     nativeQuery('peekInterrupt',{id:v.n.id,pid}).then(result=>{
+       if(!result.sent)done(result)
+     })
+   })
+ }
+ function action(key,kind,live){
    const g=Array.from(opened.keys()).find(g=>opened.get(g)===key);
    if(!g||v.exited||live!==(g===pending())||!['stop','restart'].includes(kind))return;
    if(!$('#shade').hidden){notice(tr('Сначала закрой диалоговое окно.'));return}
    // Never execute the clipped panel title. Preview the original command and
    // folder via the same launch flow as the project process manager.
    const cmd=g.peekCommand||(live?v.running.cmd:command(g));
-   let job;
-   if(live){
-     const result=await nativeQuery('jobs',{panes:[v.n.id]});
-     if(v.exited||g!==pending()){notice(tr('Задача уже завершилась или изменилась.'));return}
-     const current=result.items?.find(j=>j.pane===v.n.id&&j.foreground);
-     if(!current){notice(result.error||tr('Нет отдельного процесса для этой команды. Вернись в терминал и нажми ⌃C.'));return}
-     job={...current,requireForeground:true}
-   }
+   const pid=v.pid;
+   if(!focusById(v.n.id))return;
    if(kind==='stop'){
-     if(!job)return;
-     const result=await nativeQuery('jobs',{...job,stop:true});
-     if(result.error)notice(result.error);
-     if(result.sent)notice(tr('Запрос на остановку отправлен'));
+     if(!live)return;
+     const form=taskSheet(tr('Остановить команду?'),'stop');
+     const preview=el('div','plan-preview'),row=el('div','plan-preview-row');
+     row.append(el('div','plan-location',short(g.cwd)),el('code','',cmd||tr('Команда')));
+     preview.append(row);
+     const foot=el('div','inline-actions'),cancel=button(tr('Отмена'),dismiss);
+     const stop=button(tr('Остановить'),async()=>{
+       if(!stop.isConnected||stop.disabled)return;
+       stop.disabled=true;
+       const result=await interrupt(g,pid);
+       if(stop.isConnected)dismiss();
+       if(result.error)notice(result.error)
+     },'stop','danger peek-stop');
+     foot.append(el('div','spacer'),cancel,stop);
+     form.append(preview,el('small','help',tr('yatt отправит ⌃C в исходную панель. Оболочка и вывод останутся во вкладке.')),foot);
+     cancel.focus();
      return
    }
-   if(!$('#shade').hidden||!focusById(v.n.id))return;
-   restartPanel({job,cwd:g.cwd,cmd:validStep({cmd,cwd:g.cwd,place:'tab'})?cmd:''},true)
+   restartPanel({interrupt:live?()=>interrupt(g,pid):null,cwd:g.cwd,
+     cmd:validStep({cmd,cwd:g.cwd,place:'tab'})?cmd:''},true)
  }
  function label(b,g){
    const active=opened.has(g);

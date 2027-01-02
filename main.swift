@@ -628,6 +628,13 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
       peeks.remove(source: id)
       active.removeValue(forKey: id)?.stop()
     case "peek": peeks.receive(o, id: id)
+    case "peekInterrupt":
+      guard let token = o["token"] as? String else { return }
+      guard let s, s.pid == o["pid"] as? Int32, s.interrupt() else {
+        respond(token, ["error": tr("Не удалось прервать команду. Проверь исходную панель.")])
+        return
+      }
+      respond(token, ["sent":true])
     case "closeRequest":
       let ids = o["ids"] as? [String] ?? []
       let running = ids.contains(where: { active[$0]?.busy == true }) || o["running"] as? Bool == true

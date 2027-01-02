@@ -36,7 +36,7 @@ function planPreview(steps){
  }
  return list
 }
-async function runSteps(steps,button,job){
+async function runSteps(steps,button,stopRunning){
  if(button.disabled||!button.isConnected)return;
  const owner=space();
  button.disabled=true;
@@ -44,8 +44,8 @@ async function runSteps(steps,button,job){
  const result=await nativeQuery('launchPlan',{steps:steps.map(({cwd,cmd})=>({cwd,cmd}))});
  if(!button.isConnected||owner!==space())return;
  if(result.error||result.items?.length!==steps.length)return failed(result.error||tr('Проверь команды и папки сценария.'));
- if(job){
-   const stop=await nativeQuery('jobs',{...job,stop:true,restart:true});
+ if(stopRunning){
+   const stop=await stopRunning();
    if(!button.isConnected||owner!==space())return;
    if(!stop.sent)return failed(stop.error)
  }
@@ -163,7 +163,8 @@ function restartPanel(row,fromPeek=false){
  const input=textInput(step.cmd,tr('Введи команду запуска'));
  input.className='step-line';input.maxLength=4096;
  input.setAttribute('aria-label',tr('Команда запуска'));
- const run=button(tr('Перезапустить'),()=>runSteps([{...step}],run,row.job),'play','primary restart-job');
+ const stopRunning=row.interrupt||(row.job&&(()=>nativeQuery('jobs',{...row.job,stop:true,restart:true})));
+ const run=button(tr('Перезапустить'),()=>runSteps([{...step}],run,stopRunning),'play','primary restart-job');
  input.oninput=()=>{
    step.cmd=input.value;run.disabled=!validStep(step);
    preview.querySelector('code').textContent=step.cmd
@@ -171,7 +172,8 @@ function restartPanel(row,fromPeek=false){
  input.oninput();
  const foot=el('div','inline-actions');
  foot.append(fromPeek?button(tr('Отмена'),dismiss):button(tr('Назад'),jobsPanel,'back'),el('div','spacer'),run);
- form.append(preview,input,el('small','help',tr('Проверь команду и папку. Для запуска откроется новая вкладка, прежний вывод останется на месте.')),foot);
+ const help=row.interrupt?tr('yatt прервёт исходную команду через ⌃C и дождётся её завершения. Новый запуск откроется в отдельной вкладке.'):tr('Проверь команду и папку. Для запуска откроется новая вкладка, прежний вывод останется на месте.');
+ form.append(preview,input,el('small','help',help),foot);
  input.focus()
 }
 function jobsPanel(){

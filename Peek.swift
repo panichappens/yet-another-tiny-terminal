@@ -234,7 +234,7 @@ final class PeekWindows {
       }
     }
     let panels: [Obj] = stack.map { p in
-      ["source":p.source,"command":p.command,"lines":p.lines,"fold":p.compact,"code":p.code ?? -1,
+      ["source":p.source,"command":p.command,"lines":p.lines,"fold":p.compact,"code":p.code ?? -1,"stopped":p.stopped,
        "percent":p.percent ?? -1,"port":p.port ?? -1,"x":p.frame.minX,"y":p.frame.minY,
        "height":p.frame.height,"manual":p.manual,"floating":p.level == .floating && !p.hidesOnDeactivate,
        "dark":p.face.dark,"label":p.face.toolTip ?? "","actions":p.face.actionMenu().items.compactMap { $0.representedObject as? String }]
@@ -257,6 +257,7 @@ final class PeekPanel: NSPanel {
   var manual = false
   private(set) var compact = false
   private(set) var code: Int?
+  private(set) var stopped = false
   private(set) var lines = [String]()
   private(set) var percent: Int?
   private(set) var port: Int?
@@ -326,7 +327,8 @@ final class PeekPanel: NSPanel {
     }
     if let result = input["code"] as? Int {
       code = result
-      compact = result == 0
+      stopped = result == 130 && input["stopped"] as? Bool == true
+      compact = stopped || result == 0
       port = nil
       percent = nil
     } else {
@@ -455,7 +457,7 @@ final class PeekFace: NSView {
     fold.contentTintColor = .labelColor
     dismiss.contentTintColor = .labelColor
     more.contentTintColor = .labelColor
-    setAccessibilityLabel("Peek · "+p.command)
+    setAccessibilityLabel("Peek · "+p.command+(p.stopped ? " · "+tr("Остановлено") : ""))
     setAccessibilityValue(p.lines.joined(separator:"\n"))
     needsDisplay = true
   }
@@ -476,14 +478,14 @@ final class PeekFace: NSView {
     let activity = color(dark ? 0xa4cbd2 : 0x35606b)
     let error = color(dark ? 0xffacb5 : 0xa42d43)
     let done = color(dark ? 0x9ed4b4 : 0x23664b)
-    let signal = p.code.map { $0==0 ? done : error } ?? activity
+    let signal = p.stopped ? muted : p.code.map { $0==0 ? done : error } ?? activity
     let solid = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
     color(dark ? 0x25292f : 0xf3f5f8).withAlphaComponent(solid ? 1 : opacity).setFill()
     bounds.fill()
     let w = bounds.width
     let small = NSFont.monospacedDigitSystemFont(ofSize:12, weight:.medium)
     if p.code != nil || p.port != nil {
-      let symbol = p.code.map { $0==0 ? "checkmark" : "exclamationmark.circle" } ?? "waveform.path.ecg"
+      let symbol = p.stopped ? "stop.circle" : p.code.map { $0==0 ? "checkmark" : "exclamationmark.circle" } ?? "waveform.path.ecg"
       let config = NSImage.SymbolConfiguration(paletteColors:[signal])
       NSImage(systemSymbolName:symbol,accessibilityDescription:nil)?.withSymbolConfiguration(config)?
         .draw(in:NSRect(x:15,y:17,width:16,height:16))
@@ -511,13 +513,14 @@ final class PeekFace: NSView {
     signal.withAlphaComponent(0.65).setFill()
     NSRect(x:22.5,y:51,width:1,height:bottom-51).fill()
     var rows = p.lines
-    if let code = p.code, code != 0 { rows = [tr("Код завершения ")+String(code)] + rows.suffix(2) }
+    if p.stopped { rows = [tr("Остановлено")] + rows.suffix(2) }
+    else if let code = p.code, code != 0 { rows = [tr("Код завершения ")+String(code)] + rows.suffix(2) }
     if rows.isEmpty { rows = [tr("Ожидание вывода…")] }
     let visible = rows.suffix(progress ? 2 : 3)
     for (i,line) in visible.enumerated() {
       write(line,NSRect(x:41,y:51+CGFloat(i)*23,width:w-56,height:19),
             font:.monospacedSystemFont(ofSize:12.5,weight:.regular),
-            ink:i==0 && (p.code ?? 0) != 0 ? error : i==visible.count-1 ? fg : muted)
+            ink:i==0 && (p.code ?? 0) != 0 && !p.stopped ? error : i==visible.count-1 ? fg : muted)
     }
     if let percent = p.percent {
       let step = (w-99)/26

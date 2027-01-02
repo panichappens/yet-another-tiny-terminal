@@ -28,7 +28,11 @@ function commandBlocks(v){
    for(const m of [g.start,g.out,g.end])if(m&&!m.isDisposed)m.dispose();
    request()
  }
- function cancel(){const g=pending;pending=null;peeks.forget(g);drop(g)}
+ function cancel(){
+   const g=pending;pending=null;
+   g?.interruptDone?.({error:tr('Команда уже не выполняется в этой панели.')});
+   peeks.forget(g);drop(g)
+ }
  // Zero-width zsh prompt marks move with their rows, like command blocks.
  function markPrompt(restored=false){
    const b=buffer();
@@ -97,6 +101,9 @@ function commandBlocks(v){
    const g=pending;pending=null;
    if(!g)return;
    g.end=term.registerMarker(0);
+   // Keep the real exit status. Only a requested interruption is neutral.
+   g.stopped=code===130&&!!g.interruptDone;
+   if(g.stopped&&v.lastResult)v.lastResult.stopped=true;
    peeks.finish(g,code,ms);
    if(!g.end||!valid(g)||!normal()){drop(g);return}
    // Ignore repeated or backwards boundary sequences in a rewritten screen.
@@ -264,7 +271,7 @@ function commandBlocks(v){
  }
  function mount(g){
    const box=el('div','command-block'),head=el('div','cb-head'),info=el('div','cb-info'),tools=el('div','cb-tools');
-   box.group=g;box.classList.toggle('failed',!!g.code);box.classList.toggle('compact-prompt',!!g.compact);
+   box.group=g;box.classList.toggle('failed',!!g.code&&!g.stopped);box.classList.toggle('compact-prompt',!!g.compact);
    const disclosure=control(box,tr('Свернуть вывод'),'down',toggle,'cb-disclosure');
    const copyButton=control(box,tr('Копировать вывод'),'copy',copy,'cb-copy');
    const reuseButton=control(box,tr('Подставить команду в строку'),'restore',reuse,'cb-reuse');
@@ -273,8 +280,8 @@ function commandBlocks(v){
    const status=el('span','cb-status');
    const lensToggle=control(box,tr('Открыть вывод в Lens'),'lens',g=>openLens(g),'cb-lens');
    lensToggle.append(el('span','','Lens'));
-   status.append(icon(g.code?'x':'check'));
-   if(g.code)status.append(String(g.code));
+   status.append(icon(g.stopped?'stop':g.code?'x':'check'));
+   if(g.code&&!g.stopped)status.append(String(g.code));
    status.title=tr('Код завершения ')+g.code;
    if(g.port){
      const link=control(box,tr('Открыть порт {0}',g.port),'ports',()=>portPanel(g.port),'cb-port');
