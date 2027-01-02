@@ -18,6 +18,32 @@
 .plan-preview code{display:block;font:500 13px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;margin-top:8px}
 .plan-preview code:before{content:'❯ ';color:var(--activity)}
 #dialog.tasks input.step-line{font:13px var(--mono)}
+#dialog.tasks.command-sheet{width:min(564px,94vw);padding:20px;gap:16px}
+#dialog.command-sheet h2{margin:0;gap:8px}
+#dialog.command-sheet h2>svg{color:var(--activity);width:19px;height:19px}
+#dialog.command-sheet h2 button{margin-left:auto}
+.command-sheet .command-detail{margin:-10px 0 0 27px;font-size:12.5px;line-height:18px;color:var(--muted)}
+.command-card{flex:none;min-width:0;background:var(--well);border-radius:12px;border:1px solid var(--hair)}
+.command-card:focus-within{border-color:color-mix(in srgb,var(--activity) 58%,transparent)}
+.command-input,.command-meta{display:flex;align-items:flex-start;gap:8px;padding:13px}
+.command-input .sample-prompt{width:.78em;font-size:14px;height:20px}
+.command-input :is(textarea,code){
+ min-width:0;width:100%;margin:0;padding:0;outline:none;border:0;resize:none;background:none;color:var(--text);caret-color:var(--activity);
+ font:13px/20px var(--mono);letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;
+ max-height:100px;overflow:auto;scrollbar-width:thin
+}
+.command-meta{align-items:center;padding:8px 12px;border-top:1px solid var(--hair);gap:6px;color:var(--faint);font-size:12px;white-space:nowrap}
+.command-meta svg.icon{width:14px;height:14px;flex:none}
+.command-folder{overflow:hidden;text-overflow:ellipsis;margin-right:auto}
+.command-error{font-size:12px;margin-top:-9px}
+.command-sheet .inline-actions{justify-content:flex-end}
+#dialog.command-sheet .inline-actions button{padding:0 14px;min-height:32px;font-size:13px;border-radius:9px}
+.command-sheet .peek-stop{background:color-mix(in srgb,var(--danger) 12%,transparent);font-weight:500}
+.command-sheet .peek-stop:hover{background:color-mix(in srgb,var(--danger) 20%,transparent)}
+@media(max-height:415px){
+ #dialog.tasks.command-sheet{padding:15px;gap:12px}
+ .command-input :is(textarea,code){max-height:60px}
+}
 #dialog.tasks .step-editor input{margin-top:8px;background:var(--hover)}
 .step-editor .inline-actions{gap:4px}
 .step-editor small{min-width:16px;text-align:center}

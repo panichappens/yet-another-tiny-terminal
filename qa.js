@@ -308,6 +308,48 @@
    preferences('blockStyle');selectStyle('line');dismiss();
    qa('PASS Line and Section, live preview, hover, undo, folding, copy, navigation, reuse, wrapped commands and clear')
  }
+ async function verifyMoreMenu(){
+   const box=$('#menu'),trigger=$('#more');
+   const key=key=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+   const fits=()=>{
+     const r=box.getBoundingClientRect();
+     check(r.top>=trigger.getBoundingClientRect().bottom&&r.bottom<=innerHeight&&r.right<=innerWidth&&r.left>=0,'menu inside window');
+     check(box.scrollHeight<=box.clientHeight&&$$('#menu button span').every(s=>s.scrollWidth<=s.clientWidth+1),'menu labels and height');
+     return r
+   };
+   trigger.click();
+   check($$('#menu button').length===8&&trigger.getAttribute('aria-expanded')==='true','compact menu');
+   await capture('peek-menu-dark');
+   const root=fits();
+   const groups=$$('#menu .menu-group');
+   check(groups.length===3,'menu groups');
+   for(const [i,entry] of groups.entries()){
+     entry.focus();key('ArrowRight');
+     const sub=fits();
+     check(sub.x===root.x&&sub.y===root.y&&sub.width===root.width&&$('#menu .menu-back'),'fixed menu anchor');
+     check($('#menu button:not(.menu-back)')===document.activeElement,'focus first command');
+     if(!i)await capture('peek-menu-projects');
+     key('ArrowDown');key('ArrowUp');key(i===1?'Escape':'ArrowLeft');
+     check(document.activeElement===entry,'return to group')
+   }
+   key('End');key('ArrowDown');check(document.activeElement===box.firstElementChild,'menu wrap');
+   key('Escape');
+   check(box.hidden&&trigger.getAttribute('aria-expanded')==='false'&&!box.hasAttribute('role'),'reset shared menu');
+   qa('Check compact menu',{compactWindow:true});await until(()=>innerWidth<700,'compact menu size');
+   await changeSystem('light');
+   for(const lang of ['en','ru']){
+     setLanguage(lang);trigger.click();fits();
+     if(lang==='ru')await capture('peek-menu-light');
+     for(const entry of $$('#menu .menu-group')){entry.click();fits();$('#menu .menu-back').click()}
+     trigger.click();check(box.hidden,'menu trigger toggles closed')
+   }
+   restartPanel({cwd:home+'/project'.repeat(30),cmd:'echo '+'abc'.repeat(250)},true);
+   check($('.command-input textarea').scrollHeight>$('.step-line').clientHeight&&$('#dialog').scrollHeight<=$('#dialog').clientHeight,'only long command scrolls');
+   check($('.command-card').scrollWidth<=$('.command-card').clientWidth,'long path fits card');
+   dismiss();
+   qa('Return to regular window',{compactWindow:false});await until(()=>innerWidth>700,'regular window');
+   qa('PASS grouped menu, stable anchor, labels, keyboard navigation and compact layout')
+ }
  async function verifyPeek(v,simple){
    hideWelcome();
    const inspect=(action='',index=0,shot)=>nativeQuery('qaPeek',{action,index,...(shot?{shot}:{})});
@@ -390,6 +432,14 @@
    check((await inspect()).panels[0].actions.join()==='restart','finished menu');
    await inspect('restart');
    await until(()=>$('.step-line')?.value==='npm run build','restart preview');
+   const editor=$('.step-line');
+   check(document.activeElement===editor&&!$('.plan-preview'),'single editable restart command');
+   action('selectAll');window.tiny('paste',{text:'pwd\nls'});
+   check($('.restart-job').disabled&&!$('.command-error').hidden,'prevent multiline restart');
+   action('selectAll');window.tiny('paste',{text:'print '+'a'.repeat(4096)});
+   check($('.restart-job').disabled&&editor.value.length===4102,'reject long commands without truncation');
+   action('selectAll');window.tiny('paste',{text:'npm run test'});
+   check(!$('.restart-job').disabled&&$('.command-error').hidden&&editor.value==='npm run test','edit in place');
    check(space().tabs.length===2,'preview does not run');
    dismiss();
    await until(()=>simple(v),'back to prompt');
@@ -437,6 +487,11 @@
    await state(list=>!list.length,'remove completed automatic on return');
    qa('PASS Auto Peek, background transitions, manual override, action menus, localhost and restart preview');
    const loop='for p in {0..100..5}; do echo "Building $p%"; sleep 2; done';
+   await changeSystem('dark');
+   restartPanel({cmd:loop,cwd:home},true);
+   check($('.command-folder').title===home&&$('.step-line').scrollWidth<=$('.step-line').clientWidth,'retain folder and wrap long command');
+   await capture('peek-restart-dark');dismiss();
+   await verifyMoreMenu();
    const foreground=async()=>(await nativeQuery('jobs',{panes:[v.n.id]})).items.find(j=>j.foreground);
    for(const kind of ['stop','restart']){
      action('clear');input(v,loop);
@@ -902,6 +957,7 @@
    await capture('jobs-en');
    $$('.task-row.finished').find(row=>row.textContent.includes('npm run build')).querySelector('.job-restart').click();
    check($('.step-line').value==='npm run build','restart review');
+   await capture('restart-en');
    $('.restart-job').click();
    await until(()=>activeTab()!==tab&&simple(activeView())&&output(activeView()).includes('READY_42'),'fresh restart with preserved logs');
    check(output(b).includes('READY_42'),'original output remains');

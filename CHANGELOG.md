@@ -17,6 +17,14 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 - Stop and restart a whole shell loop from Peek, even when it starts a new process on each iteration.
 - В Peek можно остановить и перезапустить цикл целиком, даже если на каждой итерации меняется процесс.
 
+### Interface
+
+- The toolbar’s More menu now fits in eight rows. Projects, Tabs & Window, and Workspaces open in the same panel.
+- В меню «…» теперь восемь строк. Разделы «Проекты», «Вкладки и окно» и «Пространства» открываются на месте.
+
+- Edit a command directly in the restart dialog. Long commands wrap so you can review them alongside the working folder.
+- Перед перезапуском команду можно менять прямо в окне подтверждения. Длинные команды переносятся по ширине, под ними видна рабочая папка.
+
 ### Lens
 
 - Inspect recognized command output inline or in an expanded view. Search, sort, copy a value and jump to its source line. Turn off automatic opening in Settings → Behavior.

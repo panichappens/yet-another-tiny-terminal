@@ -199,10 +199,8 @@ function commandPeeks(v,layer,request,pending,command){
    if(!focusById(v.n.id))return;
    if(kind==='stop'){
      if(!live)return;
-     const form=taskSheet(tr('Остановить команду?'),'stop');
-     const preview=el('div','plan-preview'),row=el('div','plan-preview-row');
-     row.append(el('div','plan-location',short(g.cwd)),el('code','',cmd||tr('Команда')));
-     preview.append(row);
+     const form=commandSheet(tr('Остановить команду?'),'stop',
+       tr('yatt отправит ⌃C. Вкладка и вывод останутся на месте.'),g.cwd,el('code','',cmd||tr('Команда')));
      const foot=el('div','inline-actions'),cancel=button(tr('Отмена'),dismiss);
      const stop=button(tr('Остановить'),async()=>{
        if(!stop.isConnected||stop.disabled)return;
@@ -210,9 +208,9 @@ function commandPeeks(v,layer,request,pending,command){
        const result=await interrupt(g,pid);
        if(stop.isConnected)dismiss();
        if(result.error)notice(result.error)
-     },'stop','danger peek-stop');
-     foot.append(el('div','spacer'),cancel,stop);
-     form.append(preview,el('small','help',tr('yatt отправит ⌃C в исходную панель. Оболочка и вывод останутся во вкладке.')),foot);
+     },'','danger peek-stop');
+     foot.append(cancel,stop);
+     form.append(foot);
      cancel.focus();
      return
    }

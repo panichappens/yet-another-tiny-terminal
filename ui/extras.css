@@ -167,6 +167,13 @@ mark{background:color-mix(in srgb,var(--activity) 28%,transparent);color:var(--t
 #menu:not(.git-pop) button small{font-size:11.5px}
 #menu:not(.git-pop) button.danger svg{color:inherit}
 #menu:not(.git-pop) button.danger:hover{background:color-mix(in srgb,var(--danger) 12%,transparent)}
+#more[aria-expanded=true]{background:var(--on)}
+#menu.more-menu{width:min(300px,92vw);padding:6px;border-radius:14px}
+#menu.more-menu button{min-height:31px;padding-inline:10px;gap:10px}
+#menu.more-menu .menu-group svg:last-child{width:13px;height:13px;margin-left:auto;color:var(--faint)}
+#menu.more-menu .menu-back{font-weight:600}
+#menu.more-menu .menu-back svg{color:var(--activity)}
+#menu.more-menu hr{margin:5px 8px}
 @media(max-height:460px){
  #dialog.history .palette-head{padding-block:6px}
  .history-filters{padding-block:5px}
