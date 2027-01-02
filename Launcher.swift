@@ -201,7 +201,7 @@ private func runDoctor() -> Int32 {
     }
   } else {
     print("[WARN] External CLI not found in this PATH.")
-    print("       Open Settings → Behavior → yatt command, then start a new zsh tab.")
+    print("       Open Settings → Terminal → yatt command, then start a new zsh tab.")
   }
   return errors == 0 ? 0 : 1
 }

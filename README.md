@@ -73,7 +73,7 @@ Select **port** to copy its path or value. Use the line button to select the ori
 
 Lens supports JSON, simple YAML mappings and sequences, CSV and TSV tables, Docker container and image listings, Git diffs and logs, HTTP responses with headers, JSONL logs and text Protobuf schemas and messages. Lens reads the terminal buffer locally. It does not resolve imports or contact services. Ambiguous or oversized output stays in text.
 
-Turn off **Settings → Behavior → Open in Lens by default** to open future results as text. Use **Lens** on an individual command to inspect it manually.
+Turn off **Settings → Lens & Peek → Open in Lens by default** to open future results as text. Use **Lens** on an individual command to inspect it manually.
 
 ### Peek
 
@@ -83,7 +83,7 @@ Drag the prompt arrow or **Peek** outside the terminal to keep the last few line
 - Peek uses progress and local server addresses printed by the command. A recognized server can stay in a compact window with its port.
 - Click the command in Peek to return to its pane. Closing Peek leaves the process running. Clearing the terminal or closing the source pane removes its windows.
 
-Two independent options under **Settings → Behavior** are on by default.
+Two independent options under **Settings → Lens & Peek** are on by default.
 
 - **Auto Peek** offers to open the command from the elapsed time button in the status bar after 10 seconds.
 - **Peek on Background** shows the active pane’s running command when you switch apps or minimize yatt. The temporary window disappears when you return. Windows opened by hand stay visible. Closing a window with the × button dismisses automatic offers for that command.
@@ -156,7 +156,7 @@ yatt --version
 yatt --help
 ```
 
-**In other terminals** the Homebrew cask links `yatt` automatically. With the DMG, click **Set Up** on [first launch](docs/images/cli-en.png), or choose **Settings → Behavior → yatt command → Set Up** later. **Skip** and typing in the terminal both leave your files untouched.
+**In other terminals** the Homebrew cask links `yatt` automatically. With the DMG, click **Set Up** on [first launch](docs/images/cli-en.png), or choose **Settings → Terminal → yatt command → Set Up** later. **Skip** and typing in the terminal both leave your files untouched.
 
 Setup links `~/.local/bin/yatt` to the app. If zsh needs that directory in `PATH`, yatt appends a guarded entry to `~/.zshrc`. It keeps existing commands in their original order and never replaces an existing file. Open a new zsh tab in another terminal and try `yatt .`. For names starting with a dash, use `yatt -- ./-project`.
 
@@ -195,7 +195,7 @@ Select a worktree to return to its workspace. To remove a linked checkout, close
 | ⌥Space | Show or hide yatt while it is running, if enabled |
 | ⌘, | Open Settings |
 
-Choose **English** or **Русский** in **Settings → Interface → Language**. Dark, Light and System appearance apply immediately. To use your own zsh prompt, enable **My zsh theme** under **Behavior** and open a new tab.
+Press **⌘,** and use the sidebar search to find a setting. Press **Enter** to jump to the first match or **Esc** to clear the search. Choose **English** or **Русский** in **Settings → Interface → Language**. Dark, Light and System appearance apply immediately. To use your own zsh prompt, enable **My zsh theme** under **Terminal** and open a new tab.
 
 ## Sessions and privacy
 

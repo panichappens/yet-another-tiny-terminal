@@ -46,9 +46,8 @@ function updateBar(){
  for(const key of Object.keys(statusItems))$('#'+key).classList.toggle('status-off',model.prefs.hiddenStatus.includes(key));
  $('footer').classList.toggle('empty-bar',model.prefs.hiddenStatus.length===Object.keys(statusItems).length)
 }
-function interfaceOptions(section,toggle){
- toggle(section,'floatShortcut',tr('Плавающее окно'),tr('При быстром вызове через ⌥ Пробел открывать терминал поверх других окон.'));
- section.append(el('div','palette-group',tr('Строка состояния')));
+function statusOptions(section){
+ const marks={cwd:'folder',branch:'branch',ports:'ports',elapsed:'clock',badge:'box',shell:'terminal',grid:'expand'};
  for(const [key,title] of Object.entries(statusItems)){
    const row=el('label','pref-row'),box=el('input','pref-switch');
    box.type='checkbox';box.dataset.status=key;box.setAttribute('role','switch');
@@ -60,7 +59,7 @@ function interfaceOptions(section,toggle){
      if(key==='branch'&&box.checked&&activeView())scheduleGit(activeView());
      save();requestAnimationFrame(fitAll)
    };
-   row.append(el('span','pref-name',tr(title)),box);section.append(row)
+   row.append(icon(marks[key]),el('span','pref-name',tr(title)),box);section.append(row)
  }
 }
 function recentSpaces(){

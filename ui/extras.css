@@ -119,12 +119,6 @@ mark{background:color-mix(in srgb,var(--activity) 28%,transparent);color:var(--t
  .overrides[open] summary svg:first-child{display:none}
  .overrides[open] summary svg:last-child{order:-1;transform:rotate(180deg);color:inherit}
 }
-.prefs-tabs button{padding-inline:10px}
-.controls .palette-group{padding:14px 0 5px}
-.controls .pref-row:first-child{padding-block:10px}
-.controls .pref-row:has(.pref-name small){padding-block:10px}
-.controls .languages{width:192px;flex:none}
-.controls .pref-row{min-height:43px}
 .status-off,footer.empty-bar{display:none!important}
 #app.floating #rail,#app.floating footer{display:none}
 #app.floating .term{margin-top:10px}

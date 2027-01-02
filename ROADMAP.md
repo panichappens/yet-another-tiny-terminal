@@ -23,6 +23,7 @@ Follow a command while working in another app and inspect its output in the orig
 5. **Snippets with parameters.** Turn a pinned command into a template such as `npm run {task}`. Preview the filled-in command before inserting it. Running it takes a separate press of Enter.
 6. **Lens for structured output.** Inspect recognized output inline or expand it to the whole window and jump to a source line. Allow automatic opening to be turned off.
 7. **Detachable Peek windows.** Follow live output above other apps, manually or when switching apps. Use the window menu to stop a process, restart a command or open a local server.
+8. **Searchable settings.** Jump directly to a control from search. Configure Lens and Peek in their own section and preview font and cursor changes as you make them.
 
 **Release check.** Two projects have different commands with the same prefix. The suggestion matches the current project. After running a test suite with long output, you can still see the command, jump to the second error, open the source line and recall the command for editing from the keyboard.
 

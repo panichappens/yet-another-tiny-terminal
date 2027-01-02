@@ -129,6 +129,7 @@
    $('.cursor-options input[value=block]').click();slider('size',24);
    check(sample.dataset.cursor==='block'&&v.term.options.cursorStyle==='block'&&sample.scrollWidth<=sample.clientWidth,'block and large type');
    const tabs=$$('.prefs-tabs button');
+   check(tabs.length===5&&$('.prefs-tabs').getAttribute('aria-orientation')==='vertical','settings sidebar');
    tabs[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
    check(!$('.behavior').hidden&&document.activeElement===tabs[1]&&undo.hidden,'keyboard page navigation');
    field('shortcut').click();field('notify').click();
@@ -141,13 +142,39 @@
    check(!model.prefs.shortcut&&model.prefs.notify,'visual undo leaves behavior alone');
    tabs[1].click();field('shortcut').click();field('notify').click();field('autoUpdates').click();
    check(JSON.stringify(initial)===JSON.stringify(model.prefs),'restore all values');
-   await wait(180);watcher.dispose();
+   await wait(180);
    check(terminals.size===count&&v.pid===pid&&sent===0,'preview spawned a session or sent input');
    check(output(v).trimEnd()===before,'preview output changed '+JSON.stringify([before,output(v).trimEnd()]).slice(-560));
    await capture('settings-behavior');
+   const shell=$('#dialog').getBoundingClientRect();
+   for(const [i,page] of [$('.controls'),$('.shell-prefs'),$('.lens-peek')].entries()){
+     document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));
+     const bounds=$('#dialog').getBoundingClientRect();
+     check(!page.hidden&&document.activeElement===tabs[i+2]&&bounds.x===shell.x&&bounds.y===shell.y,'stable sidebar navigation '+i);
+     check(page.scrollHeight<=page.clientHeight+1&&page.scrollWidth<=page.clientWidth+1,'settings fit '+page.className+' '+page.scrollHeight+'/'+page.clientHeight);
+     await capture(['settings-interface','settings-shell','settings-tools'][i])
+   }
+   const search=$('#prefs-query'),find=value=>{search.focus();search.value=value;search.dispatchEvent(new Event('input'))};
+   const press=key=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+   action('search');check(document.activeElement===search&&$('#searchbar').hidden,'Cmd-F in settings');
+   find('zzzzxyz');check($('.prefs-results .no-match'),'no setting found');
+   press('Escape');check(!$('.lens-peek').hidden&&!search.value&&!$('#shade').hidden,'Escape leaves search only');
+   find('шрифт');check($$('.pref-match').length===2,'font settings');
+   await capture('settings-search');
+   press('ArrowDown');check(document.activeElement===$('.pref-match'),'search by keyboard');
+   press('ArrowUp');press('Enter');
+   check(document.activeElement===field('font')&&!body.hidden&&!search.value,'open matching control');
+   find('branch');press('Enter');
+   check(document.activeElement.dataset.status==='branch'&&!$('.controls').hidden,'status item search');
+   find('peek');check($$('.pref-match').length===2,'only Peek controls');$('.pref-match').click();
+   check(document.activeElement===field('autoPeek'),'jump to Peek');
+   find('lens');press('Enter');check(document.activeElement===field('autoLens'),'jump to Lens');
+   watcher.dispose();
+   check(sent===0&&v.pid===pid&&JSON.stringify(initial)===JSON.stringify(model.prefs),'search preserves preferences and session');
    tabs[0].click();
    qa('Minimum window',{compactWindow:true});await until(()=>innerWidth<700,'compact window');
-   check(body.scrollHeight>body.clientHeight&&$('.prefs-foot').getBoundingClientRect().bottom<=innerHeight,'compact settings scroll');
+   check(body.scrollHeight>body.clientHeight&&$('.prefs-head .primary').getBoundingClientRect().bottom<=innerHeight,'compact settings scroll');
+   check($('.prefs-tabs').scrollWidth<=$('.prefs-tabs').clientWidth&&body.scrollWidth<=body.clientWidth,'compact settings width');
    field('blink').scrollIntoView({block:'nearest'});
    await capture('settings-compact');
    check(sample.getBoundingClientRect().top>0&&sample.getBoundingClientRect().bottom<body.getBoundingClientRect().top,'preview remains visible');
@@ -191,7 +218,7 @@
    check(document.activeElement.dataset.setting==='size','setting focus');dismiss();
    action('palette');press(searchFor('уведомления'),'Enter');
    check(document.activeElement.dataset.setting==='notify'&&!$('.behavior').hidden,'jump to behavior setting');
-   $('.prefs-foot .primary').click();check($('#shade').hidden,'Done closes preferences');
+   $('.prefs-head .primary').click();check($('#shade').hidden,'Done closes preferences');
    action('palette');press(searchFor('проект общие'),'Enter');check(space().id==='general','project jump');
    action('palette');press(searchFor('tab app'),'Enter');check(space()===backend&&activeView()===v,'tab jump by path');
    action('palette');press(searchFor('duplicate'),'Enter');
@@ -368,7 +395,7 @@
    const field=name=>$('[data-setting="'+name+'"]');
    preferences('peekOnBackground');
    check(field('peekOnBackground')===document.activeElement&&field('peekOnBackground').checked
-     &&field('autoPeek').checked&&!$('.behavior').hidden,'Peek defaults and palette destination');
+     &&field('autoPeek').checked&&!$('.lens-peek').hidden,'Peek defaults and palette destination');
    await capture('peek-preferences');
    field('peekOnBackground').click();field('autoPeek').click();dismiss();
    input(v,'npm run build');
@@ -606,7 +633,7 @@
    check(!panel()&&v.term.getSelection().includes('5432')&&last().output()===originalResult,'selected original line');
    v.term.clearSelection();
    preferences('autoLens');
-   const setting=$('[data-setting=autoLens]');check(setting.checked&&!$('.behavior').hidden,'Lens preferences');
+   const setting=$('[data-setting=autoLens]');check(setting.checked&&!$('.lens-peek').hidden,'Lens preferences');
    setting.click();dismiss();
    await run("print -r -- '{\"open\":false}'");
    await until(()=>v.blocks.hasLens&&v.node.querySelectorAll('.cb-lens:not([hidden])').length>=2,'manual Lens controls');
@@ -686,7 +713,9 @@
    check(!/[а-яё]/i.test(form.textContent),'English workspace labels');
    await capture('new-space-en');dismiss();
    historyPanel();check($('#history-query').placeholder==='Search commands and output','English history');dismiss();
-   preferences('mode');check(!/[а-яё]/i.test($('#prefs-page-0').textContent+$('#prefs-page-1').textContent),'English preferences');dismiss();
+   preferences('mode');
+   check($$('.prefs-list:not(.controls)').every(page=>!/[а-яё]/i.test(page.textContent)),'English preferences');
+   await capture('settings-en');dismiss();
    check(duration(1250)==='1.2 s'&&$('.cb-copy')?.title==='Copy Output','English duration and live block controls');
    check(!paletteEntries().some(item=>/[а-яё]/i.test(item.name+item.group)),'English command palette');
    action('palette');check($$('.result').some(row=>row.textContent==='Language'),'English palette settings');dismiss();
@@ -1177,7 +1206,7 @@
    function autoFetch(mode){
      preferences('fetchMode');
      const select=$('[data-setting=fetchMode]');
-     check(select===document.activeElement&&!$('.behavior').hidden,'jump to yattfetch setting');
+     check(select===document.activeElement&&!$('.shell-prefs').hidden,'jump to yattfetch setting');
      select.value=mode;select.dispatchEvent(new Event('change'));dismiss()
    }
    autoFetch('normal');
@@ -1236,7 +1265,8 @@
    await capture('settings');
    selectMode('dark');checkAppearance(false);
    await capture('settings-dark');
-   $$('.prefs-tabs button')[1].click();await capture('settings-behavior-dark');$$('.prefs-tabs button')[0].click();
+   $$('.prefs-tabs button')[1].click();await capture('settings-behavior-dark');
+   $$('.prefs-tabs button')[4].click();await capture('settings-tools-dark');$$('.prefs-tabs button')[0].click();
    selectMode('system');
    await changeSystem('dark');await changeSystem('light');
    qa('PASS Dark, Light, System controls, saved mode migration and macOS appearance changes');
