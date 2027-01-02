@@ -172,11 +172,20 @@
       click('[data-theme]');
     }
     execute('docker ps');
+    const filter = get('.lens-filter');
+    const search = get('.lens-query');
+    requireCondition(filter.offsetHeight === search.offsetHeight &&
+      parseFloat(getComputedStyle(filter).paddingRight) >= 20, 'Lens field alignment and arrow spacing');
+    for (const control of [filter,search]) {
+      control.focus({preventScroll:true});
+      const style = getComputedStyle(control);
+      requireCondition(document.activeElement === control && style.outlineStyle === 'none' &&
+        style.boxShadow === 'none', 'Lens must keep focus inside the field');
+    }
     click('.lens-table th button');
     requireCondition(get('.lens-table td').textContent === 'api', 'Docker sort');
-    const query = get('.lens-query');
-    query.value = 'redis';
-    query.dispatchEvent(new Event('input'));
+    search.value = 'redis';
+    search.dispatchEvent(new Event('input'));
     requireCondition(page.querySelectorAll('.lens-table tbody tr').length === 1, 'Lens filter');
     click('.lens-zoom');
     requireCondition(get('.yt-expanded .lens'), 'Expand Lens');

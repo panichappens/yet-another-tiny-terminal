@@ -495,6 +495,10 @@ html[data-mode=dark] {color-scheme:only dark;background-color:#121519;color:#f6f
 .yt-block-tools {flex:none}
 .yt-page .yt-block-tools button,.yt-samples {font:500 12px var(--ui);height:28px;padding:0 7px;gap:4px;color:var(--aqua);border:none;border-radius:7px;background:var(--hover)}
 .yt-samples {cursor:pointer;max-width:100px;text-overflow:ellipsis}
+@media not (forced-colors:active) {
+  .yt-page .yt-play .yt-samples {appearance:none;padding-inline:9px 25px;background:var(--lens-chevron) right 8px center/12px 12px no-repeat var(--hover)}
+  .yt-page .yt-samples:focus-visible {outline:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--aqua) 55%,var(--line))}
+}
 .yt-page .yt-try .yt-output {min-height:0;overflow:auto;scrollbar-width:thin}
 .yt-page .yt-sections .yt-block {background:var(--hover);box-shadow:0 0 0 6px var(--hover);border-radius:6px;margin-bottom:12px}
 .yt-sections .yt-output::before {display:none}

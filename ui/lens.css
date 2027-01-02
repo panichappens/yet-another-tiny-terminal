@@ -26,12 +26,26 @@
 .lens button,.lens select{min-width:0;min-height:26px;padding:0 6px;border-radius:6px;gap:5px;font:inherit}
 .lens .lens-btn{min-width:26px;padding:0 5px}
 .lens button svg.icon,.command-layer .lens svg.icon{height:15px;width:15px}
-.lens-head .lens-text{font-size:12px;color:var(--muted);background:var(--well)}
+.lens-head .lens-text{font-size:12px;min-height:27px;color:var(--muted);background:var(--well)}
 .lens-head .lens-query,#dialog.lens-modal input.lens-query,.lens-head .lens-filter,#dialog.lens-modal select.lens-filter{
  width:clamp(75px,22cqw,210px);font-size:12px;font-family:-apple-system,sans-serif;min-height:27px;min-width:0;height:27px;flex:0 1 auto;
- padding:3px 8px;border:1px solid var(--hair);border-radius:7px;background:var(--well);color:var(--text);user-select:text;-webkit-user-select:text
+ appearance:none;margin:0;padding:0 9px;line-height:normal;border:1px solid var(--hair);border-radius:7px;background:var(--well);color:var(--text);user-select:text;-webkit-user-select:text
 }
-.lens-head .lens-filter,#dialog.lens-modal select.lens-filter{width:auto;max-width:110px}
+:root{
+ --lens-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23778290' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+}
+.lens-head .lens-filter,#dialog.lens-modal select.lens-filter{
+ width:auto;max-width:110px;padding-right:25px;cursor:pointer;text-overflow:ellipsis;
+ background:var(--lens-chevron) right 8px center/12px 12px no-repeat var(--well)
+}
+/* Keep focus inside the existing border in both the inline and expanded reader. */
+.lens-head :is(.lens-query,.lens-filter):focus,#dialog.lens-modal .lens-head :is(.lens-query,.lens-filter):focus{
+ outline:none;box-shadow:none;border-color:color-mix(in srgb,var(--activity,currentColor) 55%,var(--hair))
+}
+@media(forced-colors:active){
+ .lens-head :is(.lens-query,.lens-filter):focus{outline:1px solid Highlight;outline-offset:-1px}
+ .lens-head .lens-filter{appearance:auto;background-image:none;padding-right:0}
+}
 .lens-list{overflow:auto;min-height:0;flex:1;scrollbar-width:thin;scrollbar-color:var(--hair) transparent;font:12.5px/1.45 var(--mono);letter-spacing:0}
 .lens-list button{justify-content:flex-start;text-align:left}
 .lens-list button span,.lens-tree>span{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
