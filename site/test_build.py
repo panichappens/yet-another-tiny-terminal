@@ -113,7 +113,9 @@ class LandingPage(unittest.TestCase):
             self.assertIn(value, track)
         for value in ("Commands and output", "Команды и вывод", "Port forwarding", "Проброс портов"):
             self.assertIn(value, panels)
-        self.assertEqual(panels.count('<li>'), 18)
+        self.assertIn('Detachable Peek windows', panels)
+        self.assertIn('Отрывные блоки Peek', panels)
+        self.assertEqual(panels.count('<li>'), 20)
         self.assertEqual(panels.count('lang="en"'), panels.count('lang="ru"'))
 
     def test_invalid_feed(self):

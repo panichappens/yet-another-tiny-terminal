@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/). Each dated entry dou
 
 ## [Unreleased]
 
+### Peek
+
+- Drag a command out of yatt to follow its output above other apps. Peek windows stack, collapse on success and expand on failure. Click a command to return to its pane.
+- Перетащи команду за пределы yatt и следи за выводом поверх других приложений. Окна Peek собираются в стопку, сворачиваются после успешного завершения и раскрываются при ошибке. Нажми на команду, чтобы вернуться в её панель.
+
 ### Lens
 
 - Inspect recognized command output inline or in an expanded view. Search, sort, copy a value and jump to its source line. Turn off automatic opening in Settings → Behavior.

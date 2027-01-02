@@ -82,6 +82,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
   WKNavigationDelegate, UNUserNotificationCenterDelegate
 {
   var window: NSWindow!, web: WebTerminal!, effect: NSVisualEffectView!
+  lazy var peeks = PeekWindows(self)
   private var updater: SPUUpdater?
   private var updateError: Error?
   var normalFrame: NSRect?, floatShortcut = false
@@ -188,9 +189,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         updater = updates
       } catch { updateError = error }
       UNUserNotificationCenter.current().delegate = self
-      monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) {
+      monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) {
         [weak self] e in
-        self?.lastEvent = e.type == .leftMouseDown && e.window === self?.window ? e : nil
+        if e.type != .leftMouseDragged {
+          self?.lastEvent = e.type == .leftMouseDown && e.window === self?.window ? e : nil
+        }
+        if e.type != .leftMouseDown { self?.peeks.followDrag(ended: e.type == .leftMouseUp) }
         return e
       }
       reveal()
@@ -231,6 +235,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
       exit(7)
     }
     ready = false
+    peeks.remove()
     launches.clear()
     reloading = true
     for session in active.values { session.acknowledged(1024 * 1024) }
@@ -253,6 +258,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     return true
   }
   func windowDidBecomeKey(_ n: Notification) { if ready { send("focus") } }
+  func applicationDidChangeScreenParameters(_ notification: Notification) { peeks.arrange() }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
   func windowShouldClose(_ sender: NSWindow) -> Bool {
     guard !qa else { return true }
@@ -288,6 +294,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     return .terminateNow
   }
   func applicationWillTerminate(_ note: Notification) {
+    peeks.remove()
     flushLayout()
     tt_unbind()
     if let monitor { NSEvent.removeMonitor(monitor) }
@@ -562,6 +569,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     }
     s.exited = { [weak self, weak s] in
       if let self, let s, self.active[id] === s {
+        self.peeks.remove(source: id)
         self.active.removeValue(forKey: id)
         self.send("exit", ["id": id])
       }
@@ -607,7 +615,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     case "resize": s?.resize(cols, rows)
     case "ack": s?.acknowledged(max(0, min(o["n"] as? Int ?? 0, 65536)))
     case "input": if let data = Data(base64Encoded: text) { s?.send(data) }
-    case "end": active.removeValue(forKey: id)?.stop()
+    case "end":
+      peeks.remove(source: id)
+      active.removeValue(forKey: id)?.stop()
+    case "peek": peeks.receive(o, id: id)
     case "closeRequest":
       let ids = o["ids"] as? [String] ?? []
       let running = ids.contains(where: { active[$0]?.busy == true }) || o["running"] as? Bool == true
@@ -703,6 +714,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         o["system"] as? Bool == true
         ? nil : NSAppearance(named: style == "light" ? .aqua : .darkAqua)
       effect.material = style == "light" ? .sidebar : .hudWindow
+      peeks.style(dark: style != "light", density: o["opacity"] as? Int ?? 77)
       if !qa {
         if let enabled = o["autoUpdates"] as? Bool, let updater,
           updater.automaticallyChecksForUpdates != enabled {
@@ -732,6 +744,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         }
         notifications = alerts
       }
+    #if YATT_QA
+    case "qaPeek" where qa:
+      if let token = o["token"] as? String { respond(token, peeks.inspect(o)) }
+    #endif
     case "qa" where qa:
       print(text)
       if let mode = o["service"] as? String {

@@ -308,6 +308,80 @@
    preferences('blockStyle');selectStyle('line');dismiss();
    qa('PASS Line and Section, live preview, hover, undo, folding, copy, navigation, reuse, wrapped commands and clear')
  }
+ async function verifyPeek(v,simple){
+   hideWelcome();
+   const inspect=(action='',index=0,shot)=>nativeQuery('qaPeek',{action,index,...(shot?{shot}:{})});
+   const live=()=>v.node.querySelector('.peek-live:not([hidden])');
+   async function state(condition,label){
+     let result;
+     for(let i=0;i<60;i++){
+       result=await inspect();if(condition(result.panels,result.timer))return result.panels;
+       await wait(50)
+     }
+     throw Error('Peek '+label+' '+JSON.stringify(result))
+   }
+   const pid=v.pid;
+   await changeSystem('dark');
+   input(v,'npm run build');
+   await until(()=>live()&&output(v).includes('428 / 630'),'Peek entry point');
+   live().click();
+   await state(([p],tick)=>tick&&p?.floating&&p.command==='npm run build'&&p.percent===68&&!p.fold,'live progress');
+   await capture('peek-terminal');await inspect('',0,'build');
+   await inspect('fold');
+   const other=activeTab();addTab(home);
+   const server=activeView();await until(()=>server.pid&&simple(server),'server tab');
+   input(server,'npm run dev');
+   await until(()=>server.indicating&&output(server).includes('5173'),'server output');
+   $('#elapsed').click();
+   const pair=await state(([,p])=>p?.port===5173&&p.fold,'server capsule');
+   check(pair[0].y>=pair[1].y+pair[1].height+10,'Peek stack gap');
+   await inspect('',1,'server');
+   input(v,'next');
+   await state(([p])=>p?.percent===91&&p.fold,'hidden tab still streams');
+   input(v,'fail');
+   await state(([p])=>p?.code===1&&!p.fold&&p.lines.at(-1).includes('Unexpected token'),'failure expands');
+   await inspect('',0,'error');
+   check(activeView()===server,'failure does not steal focus');
+   const moved=await inspect('move',1);
+   check(moved.panels[1].manual&&moved.panels[1].x!==moved.panels[0].x,'independent placement');
+   await inspect('return');
+   await until(()=>activeTab()===other&&activeView()===v&&v.node.querySelector('.command-block.selected'),'Peek returns to pane');
+   await inspect('close');
+   await state((list,tick)=>list.length===0&&!tick,'close and release');
+   check(server.running&&server.pid&&v.pid===pid,'closing Peek keeps shell and process');
+   input(server,'done');await until(()=>simple(server),'server survives');
+   await changeSystem('light');
+   input(v,'npm run build');await until(()=>live()&&v.indicating,'second run');
+   const open=paletteEntries().find(x=>x.name===tr('Открыть в Peek'));
+   check(!!open,'Peek in command palette');open.run();
+   await state(([p])=>p?.percent===68&&!p.dark,'light build');
+   await inspect('',0,'light');
+   input(v,'next');await state(([p])=>p?.percent===91,'second update');
+   input(v,'done');
+   await state(([p],tick)=>p?.code===0&&p.fold&&!tick,'success collapses');
+   await inspect('',0,'success');
+   await until(()=>simple(v),'back to prompt');
+   input(v,'print AFTER_PEEK');await until(()=>simple(v)&&output(v).includes('AFTER_PEEK'),'next command');
+   const done=(await inspect('fold')).panels[0];
+   check(!done.fold&&done.lines.at(-1)==='built in 18.2s','frozen output');
+   await until(()=>v.node.querySelectorAll('.cb-peek').length===3,'historical buttons');
+   v.node.querySelector('.cb-peek').click();
+   await state(list=>list.length===2&&list[1].code===1&&!list[1].fold,'two blocks from one pane');
+   check(!JSON.stringify(model).includes('built in 18.2s'),'no Peek output in layout');
+   action('clear');await state(list=>!list.length,'clear releases windows');
+   input(v,'peek_flood');await until(()=>live()&&v.indicating,'long build');
+   live().click();await state(([p])=>p?.lines.includes('start'),'start flood');
+   input(v,'go');
+   await state(([p])=>p?.lines.includes('FINAL_STEP'),'live output after scrollback eviction');
+   input(v,'stop');
+   await state(([p],tick)=>p?.code===0&&p.lines.includes('DONE_STEP')&&!tick,'evicted command finished');
+   await inspect('return');await until(()=>simple(v),'back after eviction');
+   action('clear');
+   input(v,'print DONE');await until(()=>simple(v)&&v.blocks.canPeek,'fresh block');
+   v.blocks.peek();await state(list=>list.length===1,'new Peek');
+   action('closeTab');await state(list=>!list.length,'pane disposal');
+   qa('PASS native Peek streaming, stack, independent move, port, fold, error, success, focus and cleanup',{exit:0})
+ }
  async function verifyLens(original,simple){
    addTab(home+'/app');
    const v=activeView(),panel=()=>v.node.querySelector('.lens'),last=()=>v.blocks.entries().at(-1);
@@ -781,6 +855,7 @@
    await until(()=>simple(v),'single-line prompt on launch');
    checkAppearance();
    if(home.endsWith('/projects/qa-home')){await verifyProjects(v,simple);return}
+   if(home.endsWith('/peek-fixture/qa-home')){await verifyPeek(v,simple);return}
    if(home.endsWith('/cli-brew/qa-home')){
      check(welcomeView===v&&v.cliState==='ready'&&$('#cli-offer').hidden,'Homebrew link detected');
      preferences('cli');

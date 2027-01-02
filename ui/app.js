@@ -145,7 +145,7 @@ function uiTheme(){
  };
  for(const k in vars)root.style.setProperty('--'+k,vars[k]);
  f.projects.forEach((value,i)=>root.style.setProperty('--swatch-'+i,value));
- post('style',{language:p.language,theme:dark?'dark':'light',system:followsSystem(),shortcut:p.shortcut,floatShortcut:p.floatShortcut,notify:p.notify,autoUpdates:p.autoUpdates})
+ post('style',{language:p.language,theme:dark?'dark':'light',opacity:p.opacity,system:followsSystem(),shortcut:p.shortcut,floatShortcut:p.floatShortcut,notify:p.notify,autoUpdates:p.autoUpdates})
 }
 function palette(){
  const {ansi,terminal}=currentPalette(),theme={...terminal};
@@ -861,6 +861,7 @@ function action(name){
 
 
 function setup(){
+ $('#elapsed').onclick=()=>activeView()?.blocks.peek();
  for(const b of $$('#welcome [data-action]'))b.onclick=()=>action(b.dataset.action);
  $('#cli-skip').onclick=skipCLI;
  $('#cli-setup').onclick=configureCLI;
@@ -989,6 +990,7 @@ window.tiny=(op,d={})=>{
  case 'init':boot(d);break;
  case 'action':action(d.name);break;
  case 'focus':refocus();if(!gitDialog&&activeView())scheduleGit(activeView());break;
+ case 'peekClosed':v?.blocks.peeks.returned(d.key,d.focus);break;
  case 'data':incoming(v,d);break;
  case 'info':if(v){
     const changed=v.n.cwd!==d.cwd;
@@ -998,6 +1000,7 @@ window.tiny=(op,d={})=>{
     if(activeView()===v)footer()
  }break;
  case 'exit':if(v){
+   v.blocks.peeks.clear();
    if(welcomeView===v)hideWelcome();
    v.exited=true;v.pid=0;stopActivity(v);paintActivity(v.t);v.term.write('\r\n\x1b[90m'+(d.error||tr('Сеанс завершён'))+tr(' · Enter — открыть zsh')+'\x1b[0m\r\n');
    footer()

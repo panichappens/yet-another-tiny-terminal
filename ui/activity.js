@@ -53,6 +53,7 @@ function showElapsed(v){
  if(node.hidden)return;
  const bad=!live&&result.code!==0;
  const label=live?duration(performance.now()-v.running.time):duration(result.ms);
+ if(live)v.blocks.peeks.elapsed(label);
  node.classList.toggle('danger',bad);
  const mark=bad?'alert':'clock';
  if(node.dataset.mark!==mark){
@@ -60,6 +61,8 @@ function showElapsed(v){
  }
  node.lastChild.textContent=bad?result.code+' · '+label:label;
  node.title=live?tr('Выполняется команда'):(tr('Код завершения ')+result.code+' · '+result.ms+tr(' мс'))
+ node.disabled=!v.blocks.canPeek;
+ if(!node.disabled)node.title+=' · '+(v.blocks.hasPeek?tr('Закрыть Peek'):tr('Открыть в Peek'))
 }
 function stopActivity(v){
  clearTimeout(v.activityDelay);
@@ -109,7 +112,7 @@ function watchActivity(v){
      }
      if(activeView()===v)updatePortBadge(v);
      v.activityDelay=setTimeout(()=>{
-       v.indicating=true;paintActivity(v.t);
+     v.indicating=true;paintActivity(v.t);v.blocks.request();
        if(activeView()===v)showElapsed(v);
      },230);
      return true

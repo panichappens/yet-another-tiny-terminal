@@ -1,4 +1,10 @@
 {
+  "Открыть в Peek": "Open in Peek",
+  "Закрыть Peek": "Close Peek",
+  "Развернуть Peek": "Expand Peek",
+  "Свернуть Peek": "Collapse Peek",
+  "Вернуться к команде": "Return to command",
+  "Ожидание вывода…": "Waiting for output…",
   "Имя": "Name",
   "Порты": "Ports",
   "Образ": "Image",

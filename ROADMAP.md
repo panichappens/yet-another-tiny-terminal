@@ -14,13 +14,15 @@ Our next goal is to make it quicker to go from typing a command to fixing a fail
 
 ## 1.5.0 · Commands and output
 
-Start with suggestions and sticky commands. Both should work in the current pane without adding permanent controls.
+Follow a command while working in another app and inspect its output in the original pane.
 
 1. **Suggestions from project history.** Type `npm run t` to see `est:unit` from the current project's history. Press → at the end of the line to accept or Esc to dismiss. Keep normal Tab completion and let people turn off suggestions when using zsh plugins.
 2. **Sticky commands while scrolling.** As a command scrolls out of view, keep it above its output. Remove the pinned line when the original returns without shifting the text. Keep it out of selections and copied output.
 3. **Navigation between errors in output.** History can already filter failed commands. Add previous and next actions for individual errors within a block. Start with Python, TypeScript and Swift, which already have source links in 1.4.0.
 4. **Command inspector with folder and exit code.** Show the command, working directory, duration and exit code together. Copy the output or bring the command back to the prompt for editing.
 5. **Snippets with parameters.** Turn a pinned command into a template such as `npm run {task}`. Preview the filled-in command before inserting it. Running it takes a separate press of Enter.
+6. **Lens for structured output.** Inspect recognized output inline or expand it to the whole window and jump to a source line. Allow automatic opening to be turned off.
+7. **Detachable Peek windows.** Follow live output above other apps. Collapse on success, reveal the last lines on failure and return to the original pane with a click.
 
 **Release check.** Two projects have different commands with the same prefix. The suggestion matches the current project. After running a test suite with long output, you can still see the command, jump to the second error, open the source line and recall the command for editing from the keyboard.
 

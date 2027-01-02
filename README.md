@@ -75,6 +75,16 @@ Lens supports JSON, simple YAML mappings and sequences, CSV and TSV tables, Dock
 
 Turn off **Settings → Behavior → Open in Lens by default** to open future results as text. Use **Lens** on an individual command to inspect it manually.
 
+### Peek
+
+Drag the prompt arrow or **Peek** outside the terminal to keep the last few lines of a command above other apps. Click **Peek** to put it in a stack at the top right. If the command has scrolled out of view, click its elapsed time in the status bar or choose **Open in Peek** in the command palette.
+
+- Use the chevron to collapse or expand a window. A successful command collapses to one line. An error expands the window and shows the exit code.
+- Peek uses progress and local server addresses printed by the command. A recognized server can stay in a compact window with its port.
+- Click the command in Peek to return to its pane. Closing Peek leaves the process running. Clearing the terminal or closing the source pane removes its windows.
+
+Peek mirrors the existing terminal buffer. Output in these windows is visible over other apps, including during screen sharing. Full-screen terminal programs are excluded.
+
 ### Workspaces and panes
 
 Select tabs with ⌘ or ⇧, right-click and choose **Create Workspace from Selection**. The tabs keep their shells, working folders and running processes. Press **⌘⇧N** to start a new workspace from scratch.

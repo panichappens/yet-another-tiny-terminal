@@ -8,6 +8,7 @@ function commandBlocks(v){
  let lens=null,automatic=null;
  let latest=null;
  let pending=null,review=null,current=null,hover=null,frame=0,dead=false,grid=null;
+ const peeks=commandPeeks(v,layer,request,()=>pending);
  node.append(layer);
  const buffer=()=>term.buffer.active;
  const normal=()=>buffer().type==='normal';
@@ -15,6 +16,7 @@ function commandBlocks(v){
    g.start.line>=0&&g.out.line>g.start.line&&g.end.line>=g.out.line;
  const count=g=>g.end.line-g.out.line;
  const last=()=>Array.from(blocks).reverse().find(valid);
+ const peekTarget=()=>v.running?pending:last();
  function drop(g){
    if(!g)return;
    if(automatic===g)automatic=null;
@@ -25,7 +27,7 @@ function commandBlocks(v){
    for(const m of [g.start,g.out,g.end])if(m&&!m.isDisposed)m.dispose();
    request()
  }
- function cancel(){const g=pending;pending=null;drop(g)}
+ function cancel(){const g=pending;pending=null;peeks.forget(g);drop(g)}
  // Zero-width zsh prompt marks move with their rows, like command blocks.
  function markPrompt(restored=false){
    const b=buffer();
@@ -58,6 +60,7 @@ function commandBlocks(v){
      }
      if(!item){
        item=el('span','prompt-arrow');item.setAttribute('aria-hidden','true');
+       peeks.bind(item,()=>pending?.start.line===mark.line?pending:Array.from(blocks).find(g=>g.start.line===mark.line));
        layer.append(item);arrows.set(mark,item)
      }
      item.style.top=y*h+'px'
@@ -93,6 +96,7 @@ function commandBlocks(v){
    const g=pending;pending=null;
    if(!g)return;
    g.end=term.registerMarker(0);
+   peeks.finish(g,code,ms);
    if(!g.end||!valid(g)||!normal()){drop(g);return}
    // Ignore repeated or backwards boundary sequences in a rewritten screen.
    const prev=last();
@@ -227,6 +231,7 @@ function commandBlocks(v){
    if(!dead&&!frame&&v.t===activeTab())frame=requestAnimationFrame(()=>{frame=0;paint()})
  }
  function clear(){
+   peeks.reset();
    expand();cancel();
    for(const g of blocks)drop(g);
    for(const marker of prompts)marker.dispose();
@@ -262,7 +267,8 @@ function commandBlocks(v){
    const disclosure=control(box,tr('Свернуть вывод'),'down',toggle,'cb-disclosure');
    const copyButton=control(box,tr('Копировать вывод'),'copy',copy,'cb-copy');
    const reuseButton=control(box,tr('Подставить команду в строку'),'restore',reuse,'cb-reuse');
-   tools.append(disclosure,copyButton,reuseButton);
+   const detach=peeks.control(g);
+   tools.append(disclosure,copyButton,reuseButton,detach);
    const status=el('span','cb-status');
    const lensToggle=control(box,tr('Открыть вывод в Lens'),'lens',g=>openLens(g),'cb-lens');
    lensToggle.append(el('span','','Lens'));
@@ -277,7 +283,7 @@ function commandBlocks(v){
    const summary=el('span','cb-summary');
    head.append(summary,info);
    box.append(head,el('div','cb-guide'));layer.append(box);
-   const item={box,head,info,disclosure,summary,reuseButton,copyButton,lensToggle};
+   const item={box,head,info,disclosure,summary,reuseButton,copyButton,lensToggle,detach};
    mounted.set(g,item);return item
  }
  function accent(){
@@ -288,7 +294,7 @@ function commandBlocks(v){
  }
  function paint(){
    if(dead)return;
-   if(!normal()||(!blocks.size&&!prompts.size)||host.closest('.away')){
+   if(!normal()||(!blocks.size&&!prompts.size&&!pending)||host.closest('.away')){
      layer.hidden=true;return
    }
    grid=bounds();if(!grid)return;
@@ -304,6 +310,7 @@ function commandBlocks(v){
    const viewport=review?review.viewport.scrollTop/h:b.viewportY;
    if(review)review.paint();
    paintArrows(viewport,h);
+   peeks.paint(viewport,grid);
    if(lens&&!lens.panel.expanded){
      const {g,panel}=lens;
      const top=review.index[g.out.line],bottom=review.index[g.end.line];
@@ -332,6 +339,8 @@ function commandBlocks(v){
      disclosure.setAttribute('aria-label',disclosure.title);
      copyButton.hidden=!count(g);
      reuseButton.hidden=!g.compact||v.exited||!!v.running;
+     item.detach.hidden=!peeks.available(g);
+     peeks.label(item.detach,g);
      // Keep the entire command readable, even when it fills the row.
      if(g.cols!==term.cols){
        const line=b.getLine(g.start.line);
@@ -347,14 +356,14 @@ function commandBlocks(v){
      item.lensToggle.title=active?tr('Текст'):tr('Открыть вывод в Lens');
      item.lensToggle.setAttribute('aria-label',item.lensToggle.title);
      const free=w-used*cw-(item.lensToggle.hidden?0:64);
-     info.classList.toggle('compact',free<(g.port?245:g.code?178:154));
-     info.classList.toggle('tight',free<(g.port?156:86));
-     if(g.port)info.firstChild.hidden=free<110;
+     info.classList.toggle('compact',free<(g.port?268:g.code?201:177));
+     info.classList.toggle('tight',free<(g.port?179:109));
+     if(g.port)info.firstChild.hidden=free<133;
      info.hidden=free<42;
      if(!item.lensToggle.hidden&&free>=-34&&free<42){
        info.hidden=false;info.classList.add('lens-only')
      }else info.classList.remove('lens-only');
-     summary.hidden=!g.folded||free<235;
+     summary.hidden=!g.folded||free<258;
      if(!summary.hidden){
        summary.textContent='···  '+(count(g)===1?tr('1 стр.'):count(g)+tr(' стр.'));
        summary.style.left=(used*cw+10)+'px'
@@ -450,13 +459,16 @@ function commandBlocks(v){
    if(lens&&valid(lens.g)&&buffer().baseY+buffer().cursorY===lens.g.end.line)return;
    expand()
  });
- term.buffer.onBufferChange(()=>{if(pending)pending.alternate=true;automatic=null;expand();request()});
+ term.buffer.onBufferChange(()=>{if(pending){pending.alternate=true;peeks.forget(pending)}automatic=null;expand();request()});
  function relabel(){
    if(lens)expand();
    for(const {box} of mounted.values())box.remove();
    mounted.clear();request()
  }
  return {begin,finish,cancel,clearScreen,markPrompt,emptyPrompt,move,copy,toggle,expand,escape,openLens,request,selection,entries,jump,directoryAt,relabel,
+   peeks,peek:()=>peeks.open(peekTarget()),
+   get canPeek(){return !!peeks.available(peekTarget())},
+   get hasPeek(){return peeks.has(peekTarget())},
    get hasLens(){return normal()&&!v.running&&Array.from(blocks).some(g=>g.recognized&&valid(g))},
    get reviewing(){return !!review},get available(){return !!last()&&normal()},
    dispose(){dead=true;cancelAnimationFrame(frame);clear()}

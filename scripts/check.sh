@@ -14,6 +14,7 @@ for script in bin/* shell/.zsh*; do zsh -fn "$script"; done
 for script in qa.js ui/*.js site/*.js; do node --check "$script"; done
 node scripts/test-links.js
 node scripts/test-lens.js
+node scripts/test-peek.js
 python3 -B site/test_build.py
 for script in bin/yatt bin/yattfetch bin/tinyfetch; do test -x "$script"; done
 python3 scripts/release_notes.py >/dev/null

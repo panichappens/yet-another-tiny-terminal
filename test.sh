@@ -79,6 +79,39 @@ RPROMPT='THEME_RIGHT'
 EOF
 echo 'TT_ORDER+=:login' > qa-home/.zlogin
 app="$PWD/../yatt.app/Contents"
+mkdir -p peek-fixture/qa-home
+cat > peek-fixture/qa-home/.zshrc <<'EOF'
+peek_flood() {
+  local choice
+  print start
+  read -rs choice
+  for i in {1..11000}; do print "build step $i"; done
+  print FINAL_STEP
+  read -rs choice
+  print DONE_STEP
+}
+npm() {
+  local choice
+  if [[ "$2" = dev ]]; then
+    print 'Local http://localhost:5173/'
+    read -rs choice
+    return 0
+  fi
+  print 'vite v6.1.0 · production'
+  print 'transforming 428 / 630'
+  read -rs choice
+  print 'rendering chunks 91%'
+  read -rs choice
+  if [[ "$choice" = fail ]]; then
+    print 'src/api/client.ts:42:9'
+    print 'Unexpected token "}"'
+    return 1
+  fi
+  print 'built in 18.2s'
+}
+EOF
+(cd peek-fixture && PATH=/usr/bin:/bin:/usr/sbin:/sbin "$app/MacOS/yatt" --check)
+test -s peek-fixture/peek-build.png
 # Use a real Makefile and recording shims for optional package managers.
 mkdir -p projects/qa-home/Studio/src projects/bin
 cat > projects/qa-home/Studio/package.json <<'EOF'

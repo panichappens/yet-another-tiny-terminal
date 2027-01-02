@@ -39,3 +39,11 @@
 .command-layer .prompt-arrow{position:absolute;left:calc(var(--cb-margin) - var(--cb-axis));transform:translateX(-50%);width:.78em;height:var(--cb-row);font-size:var(--prompt-size);pointer-events:none}
 :root[data-block-style=section] .command-block.compact-prompt .cb-head:before{left:calc(0px - var(--cb-axis) - var(--prompt-size) * .39 - 6px)}
 .review-caret{position:absolute;top:0;height:100%;width:2px;background:var(--cursor)}
+.command-layer .prompt-arrow{pointer-events:auto;cursor:grab}
+.command-layer .peek-guide{position:absolute;left:calc(var(--cb-margin) - var(--cb-axis));transform:translateX(-50%);width:1px;border-radius:1px;background:var(--activity)}
+.command-layer .peek-live.show-clock:before{content:attr(data-elapsed);position:absolute;right:calc(100% + 10px);white-space:nowrap;pointer-events:none;color:var(--faint);font-weight:400;font-variant-numeric:tabular-nums}
+.command-layer .prompt-arrow:active,.command-layer .cb-peek:active,.command-layer .peek-live:active{cursor:grabbing}
+.command-layer .cb-peek,.command-layer .peek-live{cursor:grab}
+.command-layer .peek-live{position:absolute;right:5px;height:var(--cb-row);min-height:0;pointer-events:auto;font:500 11px -apple-system,sans-serif;gap:4px;padding:0 6px;border-radius:5px;color:var(--activity);background:var(--raised)}
+.command-layer .peek-live:hover,.command-layer .peek-live[aria-pressed=true],.command-layer .cb-peek[aria-pressed=true]{color:var(--text);background:var(--on)}
+.command-layer .cb-peek[aria-pressed=true]{opacity:1;pointer-events:auto}
